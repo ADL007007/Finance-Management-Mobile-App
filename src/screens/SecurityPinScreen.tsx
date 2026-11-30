@@ -13,8 +13,8 @@ import {
 } from '../services/security';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
-/** Экран блокировки: PIN-код или биометрия при каждом запуске приложения */
 export function SecurityPinScreen() {
   const s = useStyles(makeStyles);
   const { unlock, logout } = useApp();
@@ -26,14 +26,13 @@ export function SecurityPinScreen() {
 
   const done = useCallback(async () => {
     await resetAttempts(scope);
-    unlock(); // экран блокировки закроется сам, index откроет главную
+    unlock();
   }, [scope, unlock]);
 
   const tryBiometric = useCallback(async () => {
     if (await authenticateWithBiometrics()) await done();
   }, [done]);
 
-  // Если включена биометрия — сразу предлагаем её
   useEffect(() => {
     if (user.biometricEnabled) tryBiometric();
   }, [user.biometricEnabled, tryBiometric]);
@@ -42,27 +41,26 @@ export function SecurityPinScreen() {
     setBusy(true);
     const wait = await lockSecondsLeft(scope);
     if (wait > 0) {
-      setError(`Too many attempts. Try again in ${wait} s.`);
+      setError(t('Too many attempts. Try again in {n} s.', { n: wait }));
     } else if (await checkPin(user.id, value)) {
       await done();
       return;
     } else {
       const left = await registerFailedAttempt(scope);
-      setError(left > 0 ? `Wrong PIN. Attempts left: ${left}` : 'Too many attempts. Locked for 30 seconds.');
+      setError(left > 0 ? t('Wrong PIN. Attempts left: {n}', { n: left }) : t('Too many attempts. Locked for 30 seconds.'));
     }
     setPin('');
     setBusy(false);
   };
 
   const usePassword = async () => {
-    // Забыли PIN — выходим, вход по паролю снова откроет приложение
     await logout();
   };
 
   return (
     <Screen title="Security Pin" back={false} bell={false} scroll={false} contentStyle={s.content}>
-      <Text style={s.title}>Enter Security Pin</Text>
-      <Text style={s.subtitle}>Hi, {user.name.split(' ')[0]}</Text>
+      <Text style={s.title}>{t('Enter Security Pin')}</Text>
+      <Text style={s.subtitle}>{t('Hi, {name}', { name: user.name.split(' ')[0] })}</Text>
       <PinPad
         value={pin}
         onChange={(v) => {
@@ -76,7 +74,7 @@ export function SecurityPinScreen() {
       <ErrorText>{error}</ErrorText>
       <View style={s.flex} />
       <Pressable onPress={usePassword}>
-        <Text style={s.link}>Forgot PIN? Log in with password</Text>
+        <Text style={s.link}>{t('Forgot PIN? Log in with password')}</Text>
       </Pressable>
     </Screen>
   );

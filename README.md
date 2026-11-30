@@ -28,6 +28,7 @@ It is built with **React Native + Expo**, **TypeScript** and a local **SQLite** 
 - **Exchange rates**: live rates (KZT, USD, EUR, RUB and more) and a converter
 - **Notifications** built from your data: budget warnings, large transactions and reached goals
 - **Security**: PIN lock, fingerprint / Face ID, and login lockout after 5 wrong attempts
+- **Two languages**: Russian and English. You can switch on the first screen or in Settings, and the choice is saved.
 - **Dark theme**, a choice of currency (₸, $, €, ₽), FAQ and a support chat bot
 
 ## Security
@@ -67,6 +68,7 @@ src/
   context/      AppContext: current user, login/logout, theme, data refresh
   db/           SQLite schema, migrations and queries
   hooks/        useDbQuery: loads data and reloads it after changes
+  i18n/         translations (t() function, Russian dictionary)
   services/     security (hashing, PIN, biometrics), exchange rates API
   utils/        money/date formatting, periods for charts
   theme/        light and dark palettes
@@ -101,7 +103,7 @@ Expo SDK 58 · React Native 0.88 · React 19 · TypeScript · Expo Router · exp
 
 ## Кратко на русском
 
-FinWise - мобильное приложение для учёта личных финансов: доходы и расходы, бюджет на месяц, цели накопления, аналитика и курсы валют.
+FinWise - мобильное приложение для учёта личных финансов: доходы и расходы, бюджет на месяц, цели накопления, аналитика и курсы валют. Интерфейс на русском и английском, язык переключается в настройках.
 Данные хранятся в SQLite на телефоне. Пароль и PIN хранятся только в виде хеша с солью.
 
 Запуск: `npm install`, затем `npm start`, затем отсканировать QR-код в приложении Expo Go.

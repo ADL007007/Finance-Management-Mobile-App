@@ -8,6 +8,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
+import { t } from '../i18n';
 
 const PRIMARY_GREEN = '#00D09E';
 const DARK_TEXT = '#093030';
@@ -35,8 +36,8 @@ export function PasswordChangedScreen() {
           <View style={styles.ringBadge}>
             <View style={styles.innerDot} />
           </View>
-          <Text style={styles.title}>Password Has Been</Text>
-          <Text style={styles.title}>Changed Successfully</Text>
+          <Text style={styles.title}>{t('Password Has Been')}</Text>
+          <Text style={styles.title}>{t('Changed Successfully')}</Text>
         </View>
       </SafeAreaView>
     </TouchableOpacity>

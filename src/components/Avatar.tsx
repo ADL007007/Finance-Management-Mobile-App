@@ -1,7 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-/** Фото профиля, а если его нет — инициалы на зелёном фоне */
 export function Avatar({ uri, name, size = 110 }: { uri: string; name: string; size?: number }) {
   const initials =
     name

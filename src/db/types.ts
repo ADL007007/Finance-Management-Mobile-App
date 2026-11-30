@@ -40,7 +40,7 @@ export interface Transaction {
   title: string;
   amount: number;
   note: string;
-  date: string; // "YYYY-MM-DDTHH:MM"
+  date: string;
 }
 
 export interface Totals {

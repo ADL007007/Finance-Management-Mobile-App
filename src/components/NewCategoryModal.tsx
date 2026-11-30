@@ -6,6 +6,7 @@ import { CATEGORY_ICONS, CategoryIcon } from './Icon';
 import { CATEGORY_COLORS, type Palette } from '../theme/colors';
 import { useStyles } from '../theme/useStyles';
 import type { TxType } from '../db/types';
+import { t } from '../i18n';
 
 export interface NewCategoryData {
   name: string;
@@ -17,13 +18,11 @@ export interface NewCategoryData {
 interface Props {
   visible: boolean;
   title?: string;
-  /** Фиксированный тип (например, для целей накопления выбор типа не нужен) */
   fixedType?: TxType;
   initialType?: TxType;
   initialIcon?: string;
   extra?: React.ReactNode;
   onClose: () => void;
-  /** Возвращает текст ошибки или null при успехе */
   onSave: (data: NewCategoryData) => Promise<string | null>;
 }
 
@@ -47,7 +46,7 @@ export function NewCategoryModal({ visible, title = 'New Category', fixedType, i
   }, [visible, fixedType, initialType, initialIcon]);
 
   const save = async () => {
-    if (name.trim().length < 2) return setError('Name is too short');
+    if (name.trim().length < 2) return setError(t('Name is too short'));
     setSaving(true);
     const err = await onSave({ name: name.trim(), type, icon, color });
     setSaving(false);

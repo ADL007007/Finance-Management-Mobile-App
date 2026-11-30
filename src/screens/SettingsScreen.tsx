@@ -7,12 +7,13 @@ import { useApp, useUser } from '../context/AppContext';
 import { CURRENCIES, currencySymbol, formatMoney, parseAmount } from '../utils/format';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { LANGUAGES, t } from '../i18n';
 
 type Dialog = 'password' | 'delete' | null;
 
 export function SettingsScreen() {
   const s = useStyles(makeStyles);
-  const { updateProfile, changePassword, deleteAccount, colors } = useApp();
+  const { updateProfile, changePassword, deleteAccount, colors, language, setLanguage } = useApp();
   const user = useUser();
   const [budget, setBudget] = useState(user.monthlyBudget > 0 ? String(user.monthlyBudget) : '');
   const [budgetMsg, setBudgetMsg] = useState<string | null>(null);
@@ -34,9 +35,11 @@ export function SettingsScreen() {
 
   const saveBudget = async () => {
     const value = budget.trim() === '' ? 0 : parseAmount(budget);
-    if (Number.isNaN(value)) return setBudgetMsg('Enter a number');
+    if (Number.isNaN(value)) return setBudgetMsg(t('Enter a number'));
     const err = await updateProfile({ monthlyBudget: value });
-    setBudgetMsg(err ?? (value > 0 ? `Budget set: ${formatMoney(value, user.currency)} per month` : 'Budget removed'));
+    setBudgetMsg(
+      err ?? (value > 0 ? t('Budget set: {sum} per month', { sum: formatMoney(value, user.currency) }) : t('Budget removed'))
+    );
   };
 
   const submitPassword = async () => {
@@ -46,7 +49,7 @@ export function SettingsScreen() {
     setBusy(false);
     if (err) return setError(err);
     setDialog(null);
-    setInfo('Password changed successfully');
+    setInfo(t('Password changed successfully'));
   };
 
   const submitDelete = async () => {
@@ -54,11 +57,28 @@ export function SettingsScreen() {
     const err = await deleteAccount(current);
     setBusy(false);
     if (err) setError(err);
-    // при успехе пользователь выходит, и Stack.Protected сам вернёт на стартовый экран
   };
 
   return (
     <Screen title="Settings">
+      <SectionHeader title="Language" />
+      <View style={s.currencies}>
+        {LANGUAGES.map((l) => {
+          const active = l.code === language;
+          return (
+            <Pressable
+              key={l.code}
+              style={[s.currency, s.language, active && s.currencyActive]}
+              onPress={() => setLanguage(l.code)}
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={s.currencySymbol}>{l.code.toUpperCase()}</Text>
+              <Text style={s.currencyCode}>{l.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <SectionHeader title="Currency" />
       <View style={s.currencies}>
         {CURRENCIES.map((c) => {
@@ -76,11 +96,11 @@ export function SettingsScreen() {
           );
         })}
       </View>
-      <Text style={s.hint}>Only the sign changes, amounts are not converted.</Text>
+      <Text style={s.hint}>{t('Only the sign changes, amounts are not converted.')}</Text>
 
       <SectionHeader title="Monthly Budget" />
       <Field
-        label={`Limit for expenses, ${currencySymbol(user.currency)}`}
+        label={t('Limit for expenses, {currency}', { currency: currencySymbol(user.currency) })}
         value={budget}
         onChangeText={(v) => {
           setBudget(v);
@@ -95,7 +115,7 @@ export function SettingsScreen() {
       <SectionHeader title="General" />
       <View style={s.row}>
         <Ionicons name="notifications-outline" size={22} color={colors.text} />
-        <Text style={[s.label, s.flex]}>Notifications</Text>
+        <Text style={[s.label, s.flex]}>{t('Notifications')}</Text>
         <Switch
           value={user.pushEnabled}
           onValueChange={(v) => {
@@ -107,7 +127,7 @@ export function SettingsScreen() {
       </View>
       <View style={s.row}>
         <Ionicons name="moon-outline" size={22} color={colors.text} />
-        <Text style={[s.label, s.flex]}>Dark Theme</Text>
+        <Text style={[s.label, s.flex]}>{t('Dark Theme')}</Text>
         <Switch
           value={user.darkTheme}
           onValueChange={(v) => {
@@ -119,12 +139,12 @@ export function SettingsScreen() {
       </View>
       <Pressable style={s.row} onPress={() => open('password')}>
         <Ionicons name="key-outline" size={22} color={colors.text} />
-        <Text style={[s.label, s.flex]}>Password Settings</Text>
+        <Text style={[s.label, s.flex]}>{t('Password Settings')}</Text>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
       <Pressable style={s.row} onPress={() => open('delete')}>
         <Ionicons name="trash-outline" size={22} color={colors.danger} />
-        <Text style={[s.label, s.flex, { color: colors.danger }]}>Delete Account</Text>
+        <Text style={[s.label, s.flex, { color: colors.danger }]}>{t('Delete Account')}</Text>
         <Ionicons name="chevron-forward" size={18} color={colors.muted} />
       </Pressable>
       {info && <Text style={s.info}>{info}</Text>}
@@ -168,6 +188,7 @@ const makeStyles = (c: Palette) =>
       borderColor: 'transparent',
     },
     currencyActive: { borderColor: c.primary },
+    language: { height: 56 },
     currencySymbol: { fontSize: 20, fontWeight: '800', color: c.text },
     currencyCode: { fontSize: 12, color: c.muted },
     hint: { fontSize: 12, color: c.muted, marginTop: -8 },

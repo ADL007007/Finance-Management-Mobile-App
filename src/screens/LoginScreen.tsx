@@ -6,6 +6,7 @@ import { Button, ErrorText, Field } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 export function LoginScreen() {
   const s = useStyles(makeStyles);
@@ -20,7 +21,6 @@ export function LoginScreen() {
     setError(null);
     const err = await login(email, password);
     setLoading(false);
-    // При успехе Stack.Protected сам уберёт экран входа, а index откроет главную
     if (err) setError(err);
   };
 
@@ -51,13 +51,13 @@ export function LoginScreen() {
         <ErrorText>{error}</ErrorText>
         <Button title="Log In" onPress={submit} loading={loading} style={s.wide} />
         <Pressable onPress={() => router.push('/forgot-password')}>
-          <Text style={s.link}>Forgot Password?</Text>
+          <Text style={s.link}>{t('Forgot Password?')}</Text>
         </Pressable>
         <Button title="Sign Up" variant="secondary" onPress={() => router.replace('/signup')} style={s.wide} />
         <View style={s.footer}>
-          <Text style={s.footerText}>Don't have an account? </Text>
+          <Text style={s.footerText}>{t('Don\'t have an account?')} </Text>
           <Pressable onPress={() => router.replace('/signup')}>
-            <Text style={s.footerLink}>Sign Up</Text>
+            <Text style={s.footerLink}>{t('Sign Up')}</Text>
           </Pressable>
         </View>
       </View>

@@ -1,5 +1,3 @@
-// Настройка сборщика Metro. Нужна для веб-версии: expo-sqlite в браузере
-// работает через WebAssembly и SharedArrayBuffer (для него нужны заголовки COOP/COEP).
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);

@@ -13,6 +13,7 @@ import { formatMoney, greeting } from '../utils/format';
 import { currentRange, periodLabel, type Period } from '../utils/period';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 const HOME_PERIODS = ['Daily', 'Weekly', 'Monthly'] as const;
 
@@ -28,7 +29,6 @@ export function HomeScreen() {
     []
   );
 
-  // Карточка: прогресс целей, доход за неделю и главная статья расходов недели
   const { data: summary } = useDbQuery(
     async (db, uid) => {
       const week = currentRange('Weekly');
@@ -55,21 +55,21 @@ export function HomeScreen() {
       <View style={s.greetingRow}>
         <View style={s.flex}>
           <Text style={s.greetingTitle} numberOfLines={1}>
-            Hi, {user.name.split(' ')[0]}
+            {t('Hi, {name}', { name: user.name.split(' ')[0] })}
           </Text>
           <Text style={s.greetingSub}>{greeting()}</Text>
         </View>
         <Pressable
           onPress={() => router.push('/currency')}
           style={s.headerBtn}
-          accessibilityLabel="Exchange rates"
+          accessibilityLabel={t('Exchange rates')}
         >
           <Ionicons name="swap-vertical-outline" size={18} color="#093030" />
         </Pressable>
         <Pressable
           onPress={() => router.push('/notifications')}
           style={s.headerBtn}
-          accessibilityLabel="Notifications"
+          accessibilityLabel={t('Notifications')}
         >
           <Ionicons name="notifications-outline" size={18} color="#093030" />
         </Pressable>
@@ -81,14 +81,14 @@ export function HomeScreen() {
   return (
     <Screen back={false} bell={false} header={header} tab="home">
       <View style={s.summaryCard}>
-        <Pressable style={s.savings} onPress={() => router.push('/savings')} accessibilityLabel="Savings goals">
+        <Pressable style={s.savings} onPress={() => router.push('/savings')} accessibilityLabel={t('Savings goals')}>
           <View style={s.ring}>
             <Ionicons name="car-sport-outline" size={26} color="#093030" />
           </View>
           <Text style={s.savingsText}>
-            {summary.hasGoals ? `${Math.round(summary.goalsProgress * 100)}% saved` : 'Savings'}
+            {summary.hasGoals ? t('{pct}% saved', { pct: Math.round(summary.goalsProgress * 100) }) : t('Savings')}
           </Text>
-          <Text style={s.savingsText}>On Goals</Text>
+          <Text style={s.savingsText}>{t('On Goals')}</Text>
         </Pressable>
         <View style={s.cardDivider} />
         <View style={s.metrics}>
@@ -98,7 +98,7 @@ export function HomeScreen() {
           >
             <Ionicons name="wallet-outline" size={24} color="#093030" />
             <View style={s.flex}>
-              <Text style={s.metricTitle}>Income This Week</Text>
+              <Text style={s.metricTitle}>{t('Income This Week')}</Text>
               <Text style={s.metricValue} numberOfLines={1}>
                 {formatMoney(summary.weekIncome, user.currency)}
               </Text>
@@ -113,7 +113,9 @@ export function HomeScreen() {
             />
             <View style={s.flex}>
               <Text style={s.metricTitle} numberOfLines={1}>
-                {summary.topCategory ? `${summary.topCategory.name} This Week` : 'Top Expense This Week'}
+                {summary.topCategory
+                  ? t('{category} This Week', { category: t(summary.topCategory.name) })
+                  : t('Top Expense This Week')}
               </Text>
               <Text style={[s.metricValue, s.metricExpense]} numberOfLines={1}>
                 {formatMoney(-(summary.topCategory?.total ?? 0), user.currency)}
@@ -129,14 +131,14 @@ export function HomeScreen() {
           onPress={() => router.push({ pathname: '/add-transaction', params: { type: 'income' } })}
         >
           <Ionicons name="add-circle-outline" size={20} color="#093030" />
-          <Text style={s.actionText}>Add Income</Text>
+          <Text style={s.actionText}>{t('Add Income')}</Text>
         </Pressable>
         <Pressable
           style={[s.action, { backgroundColor: c.blue }]}
           onPress={() => router.push({ pathname: '/add-transaction', params: { type: 'expense' } })}
         >
           <Ionicons name="remove-circle-outline" size={20} color="#FFFFFF" />
-          <Text style={[s.actionText, { color: '#FFFFFF' }]}>Add Expense</Text>
+          <Text style={[s.actionText, { color: '#FFFFFF' }]}>{t('Add Expense')}</Text>
         </Pressable>
       </View>
 
@@ -145,7 +147,7 @@ export function HomeScreen() {
       {!loading && txs.length === 0 ? (
         <EmptyState
           icon="receipt-outline"
-          title={`No transactions ${periodLabel(period)}`}
+          title={t('No transactions {period}', { period: periodLabel(period) })}
           text="Add your first income or expense, and the balance will update automatically."
         />
       ) : (
@@ -153,7 +155,7 @@ export function HomeScreen() {
       )}
       {txs.length > 0 && (
         <Pressable onPress={() => router.push('/transactions')}>
-          <Text style={s.seeAll}>See all transactions</Text>
+          <Text style={s.seeAll}>{t('See all transactions')}</Text>
         </Pressable>
       )}
     </Screen>

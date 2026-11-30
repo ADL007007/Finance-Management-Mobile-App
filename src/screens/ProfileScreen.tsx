@@ -8,6 +8,7 @@ import { ConfirmModal } from '../components/ui';
 import { useApp, useUser } from '../context/AppContext';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 const MENU: { label: string; icon: keyof typeof Ionicons.glyphMap; route?: Href }[] = [
   { label: 'Edit Profile', icon: 'person-outline', route: '/edit-profile' },
@@ -45,7 +46,7 @@ export function ProfileScreen() {
             <View style={[s.icon, !item.route && s.iconLogout]}>
               <Ionicons name={item.icon} size={22} color="#FFFFFF" />
             </View>
-            <Text style={s.label}>{item.label}</Text>
+            <Text style={s.label}>{t(item.label)}</Text>
             {item.route && <Ionicons name="chevron-forward" size={18} color={s.chevron.color} />}
           </Pressable>
         ))}

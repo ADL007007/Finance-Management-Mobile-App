@@ -8,6 +8,7 @@ import { useTheme } from '../context/AppContext';
 import { FAQ_ITEMS, type HelpTopic } from '../data/faq';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 const REPO_URL = 'https://github.com/ADL007007/Finance-Management-Mobile-App';
 
@@ -22,13 +23,13 @@ export function HelpScreen() {
   const faqs = useMemo(() => {
     const q = query.trim().toLowerCase();
     return FAQ_ITEMS.filter((f) =>
-      q ? f.question.toLowerCase().includes(q) || f.answer.toLowerCase().includes(q) : f.topic === topic
+      q ? t(f.question).toLowerCase().includes(q) || t(f.answer).toLowerCase().includes(q) : f.topic === topic
     );
   }, [query, topic]);
 
   return (
     <Screen title="Help & FAQ">
-      <Text style={s.hero}>How Can We Help You?</Text>
+      <Text style={s.hero}>{t('How Can We Help You?')}</Text>
       <Segmented options={['FAQ', 'Contact Us'] as const} value={tab} onChange={setTab} />
 
       {tab === 'FAQ' ? (
@@ -47,10 +48,10 @@ export function HelpScreen() {
             return (
               <View key={f.id} style={s.faq}>
                 <Pressable style={s.faqRow} onPress={() => setOpen(expanded ? null : f.id)} accessibilityState={{ expanded }}>
-                  <Text style={s.question}>{f.question}</Text>
+                  <Text style={s.question}>{t(f.question)}</Text>
                   <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={c.text} />
                 </Pressable>
-                {expanded && <Text style={s.answer}>{f.answer}</Text>}
+                {expanded && <Text style={s.answer}>{t(f.answer)}</Text>}
               </View>
             );
           })}
@@ -78,7 +79,7 @@ function Contact({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMa
       <View style={s.contactIcon}>
         <Ionicons name={icon} size={20} color="#FFFFFF" />
       </View>
-      <Text style={s.contactLabel}>{label}</Text>
+      <Text style={s.contactLabel}>{t(label)}</Text>
       <Ionicons name="chevron-forward" size={18} color={c.text} />
     </Pressable>
   );

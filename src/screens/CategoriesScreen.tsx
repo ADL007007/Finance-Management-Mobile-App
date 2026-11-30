@@ -14,6 +14,7 @@ import { formatMoney } from '../utils/format';
 import { currentRange } from '../utils/period';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 export function CategoriesScreen() {
   const s = useStyles(makeStyles);
@@ -32,7 +33,7 @@ export function CategoriesScreen() {
     try {
       await createCategory(db, user.id, data);
     } catch {
-      return 'A category with this name already exists';
+      return t('A category with this name already exists');
     }
     setModal(false);
     setType(data.type);
@@ -48,7 +49,7 @@ export function CategoriesScreen() {
         value={type}
         onChange={setType}
       />
-      <Text style={s.hint}>Amounts for this month. Tap a category to see its transactions.</Text>
+      <Text style={s.hint}>{t('Amounts for this month. Tap a category to see its transactions.')}</Text>
       <View style={s.grid}>
         {categories.map((c) => (
           <Pressable
@@ -58,7 +59,7 @@ export function CategoriesScreen() {
           >
             <CategoryIcon name={c.icon} color={c.color} size={72} rounded={26} />
             <Text style={s.name} numberOfLines={1}>
-              {c.name}
+              {t(c.name)}
             </Text>
             <Text style={s.total} numberOfLines={1}>
               {c.total > 0 ? formatMoney(c.total, user.currency, { compact: true }) : '—'}
@@ -68,13 +69,13 @@ export function CategoriesScreen() {
         {type === 'expense' && (
           <Pressable style={s.tile} onPress={() => router.push('/savings')}>
             <CategoryIcon name="wallet-outline" color="#0068FF" size={72} rounded={26} />
-            <Text style={s.name}>Savings</Text>
-            <Text style={s.total}>Goals</Text>
+            <Text style={s.name}>{t('Savings')}</Text>
+            <Text style={s.total}>{t('Goals')}</Text>
           </Pressable>
         )}
-        <Pressable style={s.tile} onPress={() => setModal(true)} accessibilityLabel="Add category">
+        <Pressable style={s.tile} onPress={() => setModal(true)} accessibilityLabel={t('Add category')}>
           <CategoryIcon name="add" color="#A6D8C5" size={72} rounded={26} />
-          <Text style={s.name}>More</Text>
+          <Text style={s.name}>{t('More')}</Text>
           <Text style={s.total}> </Text>
         </Pressable>
       </View>

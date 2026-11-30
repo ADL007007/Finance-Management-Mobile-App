@@ -2,14 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 export const DATABASE_NAME = 'finwise.db';
 
-/**
- * Миграции базы. Каждый элемент массива — одна версия схемы.
- * Номер текущей версии хранится в PRAGMA user_version, поэтому при обновлении
- * приложения выполняются только новые миграции, а данные пользователя сохраняются.
- * Чтобы изменить схему — добавьте новый элемент в конец, старые не трогайте.
- */
 const MIGRATIONS: string[] = [
-  // v1 — начальная схема
   `
   CREATE TABLE users (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,7 +77,6 @@ export async function migrateDatabase(db: SQLiteDatabase): Promise<void> {
       await db.execAsync(sql);
     });
     version += 1;
-    // PRAGMA не принимает параметры, но version — наше число, это безопасно
     await db.execAsync(`PRAGMA user_version = ${version}`);
   }
 }

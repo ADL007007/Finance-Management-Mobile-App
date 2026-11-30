@@ -5,7 +5,6 @@ export interface FaqEntry {
   topic: HelpTopic;
   question: string;
   answer: string;
-  /** Слова, по которым чат поддержки находит ответ */
   keywords: string[];
 }
 
@@ -82,7 +81,6 @@ export const FAQ_ITEMS: FaqEntry[] = [
   },
 ];
 
-/** Простейший поиск ответа по ключевым словам — для чата поддержки */
 export function findAnswer(question: string): FaqEntry | null {
   const words = question.toLowerCase().split(/[^a-zа-яё0-9]+/i).filter(Boolean);
   let best: FaqEntry | null = null;

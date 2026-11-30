@@ -6,6 +6,7 @@ import { router, type Href } from 'expo-router';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
 import { useTheme } from '../context/AppContext';
+import { t } from '../i18n';
 
 export type BottomNavTab = 'home' | 'analysis' | 'transactions' | 'categories' | 'profile';
 
@@ -22,7 +23,6 @@ const NAV_ITEMS: {
   { key: 'profile', icon: 'person-outline', route: '/profile', label: 'Profile' },
 ];
 
-/** Одна нижняя навигация для всех экранов — раньше она была скопирована в 22 файла */
 export function BottomNavigation({ activeTab }: { activeTab: BottomNavTab | null }) {
   const s = useStyles(makeStyles);
   const c = useTheme();
@@ -36,7 +36,7 @@ export function BottomNavigation({ activeTab }: { activeTab: BottomNavTab | null
             <Pressable
               key={item.key}
               accessibilityRole="tab"
-              accessibilityLabel={item.label}
+              accessibilityLabel={t(item.label)}
               accessibilityState={{ selected: active }}
               onPress={() => !active && router.replace(item.route)}
               style={[s.item, active && s.active]}

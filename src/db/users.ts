@@ -56,7 +56,6 @@ export async function getUserById(db: SQLiteDatabase, id: number): Promise<User 
   return row ? mapUser(row) : null;
 }
 
-/** Данные для проверки пароля — отдельно, чтобы хеш не попадал в объект User */
 export async function getCredentialsByEmail(
   db: SQLiteDatabase,
   email: string
@@ -155,7 +154,6 @@ const PATCH_COLUMNS: Record<keyof UserPatch, string> = {
 export async function updateUser(db: SQLiteDatabase, id: number, patch: UserPatch) {
   const keys = Object.keys(patch) as (keyof UserPatch)[];
   if (keys.length === 0) return;
-  // Имена колонок берутся только из белого списка PATCH_COLUMNS, значения — через параметры
   const setClause = keys.map((k) => `${PATCH_COLUMNS[k]} = ?`).join(', ');
   const values = keys.map((k) => {
     const v = patch[k];
@@ -174,7 +172,6 @@ export async function updatePassword(db: SQLiteDatabase, id: number, hash: strin
 }
 
 export async function deleteUser(db: SQLiteDatabase, id: number) {
-  // Порядок важен: операции ссылаются на категории с ON DELETE RESTRICT
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM transactions WHERE user_id = ?', id);
     await db.runAsync('DELETE FROM users WHERE id = ?', id);

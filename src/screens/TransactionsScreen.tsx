@@ -12,8 +12,8 @@ import type { TxType } from '../db/types';
 import { formatMoney } from '../utils/format';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
-/** Все операции. Можно открыть с фильтром: /transactions?type=income */
 export function TransactionsScreen() {
   const s = useStyles(makeStyles);
   const user = useUser();
@@ -34,7 +34,7 @@ export function TransactionsScreen() {
   const header = (
     <View style={s.header}>
       <View style={s.banner}>
-        <Text style={s.bannerLabel}>Total Balance</Text>
+        <Text style={s.bannerLabel}>{t('Total Balance')}</Text>
         <Text style={s.bannerValue} numberOfLines={1} adjustsFontSizeToFit>
           {formatMoney(balance.balance, user.currency)}
         </Text>
@@ -49,7 +49,7 @@ export function TransactionsScreen() {
   );
 
   const right = (
-    <Pressable onPress={() => router.push('/search')} style={s.iconBtn} accessibilityLabel="Search">
+    <Pressable onPress={() => router.push('/search')} style={s.iconBtn} accessibilityLabel={t('Search')}>
       <Ionicons name="search" size={18} color="#093030" />
     </Pressable>
   );
@@ -73,7 +73,7 @@ export function TransactionsScreen() {
       {!loading && txs.length === 0 ? (
         <EmptyState
           icon="swap-horizontal-outline"
-          title={filter ? `No ${filter} yet` : 'No transactions yet'}
+          title={filter === 'income' ? 'No income yet' : filter === 'expense' ? 'No expenses yet' : 'No transactions yet'}
           text="Tap the button below to add one."
         />
       ) : (

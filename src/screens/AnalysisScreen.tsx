@@ -14,6 +14,7 @@ import { formatMoney } from '../utils/format';
 import { PERIODS, chartBuckets, currentRange, periodLabel, type Period } from '../utils/period';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 interface AnalysisData {
   chart: ChartPoint[];
@@ -60,10 +61,10 @@ export function AnalysisScreen() {
         title="Income & Expenses"
         right={
           <View style={s.headerBtns}>
-            <Pressable onPress={() => router.push('/search')} style={s.smallBtn} accessibilityLabel="Search">
+            <Pressable onPress={() => router.push('/search')} style={s.smallBtn} accessibilityLabel={t('Search')}>
               <Ionicons name="search" size={16} color="#093030" />
             </Pressable>
-            <Pressable onPress={() => router.push('/calendar')} style={s.smallBtn} accessibilityLabel="Calendar">
+            <Pressable onPress={() => router.push('/calendar')} style={s.smallBtn} accessibilityLabel={t('Calendar')}>
               <Ionicons name="calendar-outline" size={16} color="#093030" />
             </Pressable>
           </View>
@@ -73,10 +74,10 @@ export function AnalysisScreen() {
 
       <IncomeExpenseCards income={data.income} expense={data.expense} onSheet />
       <Text style={[s.net, net < 0 && s.netNegative]}>
-        Income − expenses {periodLabel(period)}: {formatMoney(net, user.currency, { sign: true })}
+        {t('Income − expenses {period}: {sum}', { period: periodLabel(period), sum: formatMoney(net, user.currency, { sign: true }) })}
       </Text>
 
-      <SectionHeader title={`Expenses by category, ${periodLabel(period)}`} />
+      <SectionHeader title={t('Expenses by category, {period}', { period: periodLabel(period) })} />
       {data.categories.length === 0 ? (
         <EmptyState icon="pie-chart-outline" title="No expenses in this period" />
       ) : (
@@ -93,7 +94,7 @@ export function AnalysisScreen() {
                 <View style={s.flex}>
                   <View style={s.catTop}>
                     <Text style={s.catName} numberOfLines={1}>
-                      {c.name}
+                      {t(c.name)}
                     </Text>
                     <Text style={s.catValue}>{formatMoney(c.total, user.currency)}</Text>
                   </View>
@@ -112,7 +113,7 @@ export function AnalysisScreen() {
         title="My Targets"
         right={
           <Pressable onPress={() => router.push('/savings')}>
-            <Text style={s.link}>Manage</Text>
+            <Text style={s.link}>{t('Manage')}</Text>
           </Pressable>
         }
       />

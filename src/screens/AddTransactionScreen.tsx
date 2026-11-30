@@ -24,15 +24,10 @@ import {
 } from '../utils/format';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/**
- * Добавление и редактирование операции.
- *   /add-transaction?type=expense            — новый расход
- *   /add-transaction?type=expense&categoryId=3 — с выбранной категорией
- *   /add-transaction?id=12                   — редактирование
- */
 export function AddTransactionScreen() {
   const s = useStyles(makeStyles);
   const { db, notifyDataChanged } = useApp();
@@ -57,11 +52,10 @@ export function AddTransactionScreen() {
 
   const { data: categories } = useDbQuery((d, uid) => getCategories(d, uid, type), [type], []);
 
-  // Загрузка операции для редактирования
   useEffect(() => {
     if (!editId) return;
     getTransaction(db, user.id, editId).then((tx) => {
-      if (!tx) return setFormError('Transaction not found');
+      if (!tx) return setFormError(t('Transaction not found'));
       const d = fromLocalIso(tx.date);
       setType(tx.type);
       setCategoryId(tx.categoryId);
@@ -73,7 +67,6 @@ export function AddTransactionScreen() {
     });
   }, [db, user.id, editId]);
 
-  // При смене типа сбрасываем категорию, если она другого типа
   useEffect(() => {
     if (categoryId && categories.length > 0 && !categories.some((c) => c.id === categoryId)) {
       setCategoryId(null);
@@ -109,7 +102,7 @@ export function AddTransactionScreen() {
       notifyDataChanged();
       router.back();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not save');
+      setFormError(err instanceof Error ? err.message : t('Could not save'));
       setSaving(false);
     }
   };
@@ -147,7 +140,7 @@ export function AddTransactionScreen() {
       />
 
       <View style={s.block}>
-        <Text style={s.label}>Category</Text>
+        <Text style={s.label}>{t('Category')}</Text>
         <View style={s.cats}>
           {categories.map((c) => {
             const active = c.id === categoryId;
@@ -160,17 +153,17 @@ export function AddTransactionScreen() {
               >
                 <CategoryIcon name={c.icon} color={c.color} size={36} rounded={12} />
                 <Text style={s.catText} numberOfLines={1}>
-                  {c.name}
+                  {t(c.name)}
                 </Text>
               </Pressable>
             );
           })}
           <Pressable style={s.cat} onPress={() => router.push('/categories')}>
             <CategoryIcon name="add" color="#A6D8C5" size={36} rounded={12} />
-            <Text style={s.catText}>New</Text>
+            <Text style={s.catText}>{t('New')}</Text>
           </Pressable>
         </View>
-        {!!errors.category && <Text style={s.error}>{errors.category}</Text>}
+        {!!errors.category && <Text style={s.error}>{t(errors.category)}</Text>}
       </View>
 
       <Field
@@ -182,7 +175,7 @@ export function AddTransactionScreen() {
         maxLength={40}
       />
       <Field
-        label={`Amount, ${currencySymbol(user.currency)}`}
+        label={t('Amount, {currency}', { currency: currencySymbol(user.currency) })}
         value={amount}
         onChangeText={setAmount}
         placeholder="0"
@@ -199,10 +192,10 @@ export function AddTransactionScreen() {
       </View>
       <View style={s.quick}>
         <Pressable style={s.chip} onPress={() => setQuickDate(0)}>
-          <Text style={s.chipText}>Today</Text>
+          <Text style={s.chipText}>{t('Today')}</Text>
         </Pressable>
         <Pressable style={s.chip} onPress={() => setQuickDate(-1)}>
-          <Text style={s.chipText}>Yesterday</Text>
+          <Text style={s.chipText}>{t('Yesterday')}</Text>
         </Pressable>
       </View>
       <Field

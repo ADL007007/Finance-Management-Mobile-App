@@ -8,11 +8,8 @@ import { parseUserDate } from '../utils/format';
 import { lockSecondsLeft } from '../services/security';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
-/**
- * Восстановление пароля. Сервера и почты нет, поэтому личность подтверждаем
- * датой рождения, указанной при регистрации. После 5 ошибок — пауза 30 секунд.
- */
 export function ForgotPasswordScreen() {
   const s = useStyles(makeStyles);
   const { verifyBirthDate } = useApp();
@@ -30,7 +27,7 @@ export function ForgotPasswordScreen() {
     setLoading(false);
     if (!ok) {
       const wait = await lockSecondsLeft(`reset_${email.trim().toLowerCase()}`);
-      return setError(wait > 0 ? `Too many attempts. Try again in ${wait} s.` : 'Email or date of birth is wrong');
+      return setError(wait > 0 ? t('Too many attempts. Try again in {n} s.', { n: wait }) : t('Email or date of birth is wrong'));
     }
     router.push({ pathname: '/new-password', params: { email: email.trim(), birthDate } });
   };
@@ -38,10 +35,8 @@ export function ForgotPasswordScreen() {
   return (
     <Screen title="Forgot Password" bell={false}>
       <View style={s.form}>
-        <Text style={s.title}>Reset Password?</Text>
-        <Text style={s.text}>
-          Enter the email and date of birth you used when creating the account.
-        </Text>
+        <Text style={s.title}>{t('Reset Password?')}</Text>
+        <Text style={s.text}>{t('Enter the email and date of birth you used when creating the account.')}</Text>
         <Field
           label="Email"
           value={email}

@@ -7,14 +7,14 @@ import { EmptyState, SectionHeader, Segmented } from '../components/ui';
 import { useUser, useTheme } from '../context/AppContext';
 import { useDbQuery } from '../hooks/useDbQuery';
 import { getCategoriesWithTotals, getDailyTotals, getTransactions } from '../db/finance';
-import { MONTH_NAMES, WEEKDAY_SHORT, formatMoney, fromDateKey, toDateKey } from '../utils/format';
+import { formatMoney, fromDateKey, monthName, toDateKey, weekdayShort } from '../utils/format';
 import { monthRange } from '../utils/period';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 type View_ = 'Spends' | 'Categories';
 
-/** Календарь месяца: точки в дни с операциями, список операций выбранного дня */
 export function CalendarScreen() {
   const s = useStyles(makeStyles);
   const c = useTheme();
@@ -42,7 +42,6 @@ export function CalendarScreen() {
   const byDay = useMemo(() => new Map(daily.map((d) => [d.day, d])), [daily]);
   const monthExpense = cats.reduce((sum, x) => sum + x.total, 0);
 
-  // Сетка календаря: пустые ячейки до первого дня (неделя с понедельника)
   const cells = useMemo(() => {
     const first = new Date(month.y, month.m, 1);
     const offset = (first.getDay() + 6) % 7;
@@ -63,20 +62,20 @@ export function CalendarScreen() {
     <Screen title="Calendar">
       <View style={s.calendar}>
         <View style={s.monthRow}>
-          <Pressable onPress={() => shift(-1)} hitSlop={10} accessibilityLabel="Previous month">
+          <Pressable onPress={() => shift(-1)} hitSlop={10} accessibilityLabel={t('Previous month')}>
             <Ionicons name="chevron-back" size={22} color={c.text} />
           </Pressable>
           <Text style={s.monthTitle}>
-            {MONTH_NAMES[month.m]} {month.y}
+            {monthName(month.m)} {month.y}
           </Text>
-          <Pressable onPress={() => shift(1)} hitSlop={10} accessibilityLabel="Next month">
+          <Pressable onPress={() => shift(1)} hitSlop={10} accessibilityLabel={t('Next month')}>
             <Ionicons name="chevron-forward" size={22} color={c.text} />
           </Pressable>
         </View>
         <View style={s.grid}>
-          {WEEKDAY_SHORT.map((w) => (
+          {[0, 1, 2, 3, 4, 5, 6].map((w) => (
             <Text key={w} style={[s.cell, s.weekday]}>
-              {w}
+              {weekdayShort(w)}
             </Text>
           ))}
           {cells.map((key, i) => {
@@ -114,7 +113,7 @@ export function CalendarScreen() {
         </>
       ) : (
         <>
-          <SectionHeader title={`Expenses in ${MONTH_NAMES[month.m]}`} />
+          <SectionHeader title={t('Expenses in {month}', { month: monthName(month.m) })} />
           {monthExpense === 0 ? (
             <EmptyState icon="pie-chart-outline" title="No expenses this month" />
           ) : (
@@ -126,7 +125,7 @@ export function CalendarScreen() {
                   return (
                     <View key={x.id} style={s.shareRow}>
                       <View style={[s.legend, { backgroundColor: x.color }]} />
-                      <Text style={s.shareName}>{x.name}</Text>
+                      <Text style={s.shareName}>{t(x.name)}</Text>
                       <Text style={s.shareValue}>{formatMoney(x.total, user.currency)}</Text>
                       <Text style={s.sharePct}>{Math.round(pct * 100)}%</Text>
                     </View>

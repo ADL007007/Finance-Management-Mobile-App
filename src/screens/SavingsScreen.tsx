@@ -20,11 +20,8 @@ import {
 import { currencySymbol, formatMoney, formatTxDate, parseAmount, toLocalIso } from '../utils/format';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
-/**
- * Цели накопления. Пополнение цели уменьшает доступный баланс,
- * потому что эти деньги "отложены".
- */
 export function SavingsScreen() {
   const s = useStyles(makeStyles);
   const { db, notifyDataChanged } = useApp();
@@ -54,7 +51,7 @@ export function SavingsScreen() {
 
   const createGoal = async (data: { name: string; icon: string; color: string }) => {
     const value = parseAmount(target);
-    if (!(value > 0)) return 'Enter a target amount';
+    if (!(value > 0)) return t('Enter a target amount');
     const id = await createSavingsGoal(db, user.id, { ...data, targetAmount: value });
     setNewGoal(false);
     setTarget('');
@@ -66,8 +63,8 @@ export function SavingsScreen() {
   const deposit = async () => {
     if (!goal) return;
     const value = parseAmount(depositAmount);
-    if (!(value > 0)) return setDepositError('Enter an amount greater than 0');
-    if (value > balance.balance) return setDepositError('Not enough money on the balance');
+    if (!(value > 0)) return setDepositError(t('Enter an amount greater than 0'));
+    if (value > balance.balance) return setDepositError(t('Not enough money on the balance'));
     await addDeposit(db, user.id, { goalId: goal.id, amount: value, date: toLocalIso(new Date()), note: depositNote });
     setDepositOpen(false);
     setDepositAmount('');
@@ -89,7 +86,6 @@ export function SavingsScreen() {
     notifyDataChanged();
   };
 
-  /* ---------- Список целей ---------- */
   if (!goal) {
     const totalSaved = goals.reduce((a, g) => a + g.saved, 0);
     return (
@@ -97,9 +93,9 @@ export function SavingsScreen() {
         title="Savings"
         header={
           <View style={s.headerCard}>
-            <Text style={s.headerLabel}>Total saved</Text>
+            <Text style={s.headerLabel}>{t('Total saved')}</Text>
             <Text style={s.headerValue}>{formatMoney(totalSaved, user.currency)}</Text>
-            <Text style={s.headerSub}>Available balance: {formatMoney(balance.balance, user.currency)}</Text>
+            <Text style={s.headerSub}>{t('Available balance: {sum}', { sum: formatMoney(balance.balance, user.currency) })}</Text>
           </View>
         }
         footer={<Button title="New Saving Goal" onPress={() => setNewGoal(true)} />}
@@ -124,7 +120,7 @@ export function SavingsScreen() {
                     {p >= 1 && <Ionicons name="checkmark-circle" size={18} color="#00D09E" />}
                   </View>
                   <Text style={s.goalSub}>
-                    {formatMoney(g.saved, user.currency)} of {formatMoney(g.targetAmount, user.currency)}
+                    {t('{saved} of {target}', { saved: formatMoney(g.saved, user.currency), target: formatMoney(g.targetAmount, user.currency) })}
                   </Text>
                   <View style={s.track}>
                     <View style={[s.fill, { width: `${Math.min(1, p) * 100}%`, backgroundColor: g.color }]} />
@@ -144,7 +140,7 @@ export function SavingsScreen() {
           onSave={createGoal}
           extra={
             <Field
-              label={`Target, ${currencySymbol(user.currency)}`}
+              label={t('Target, {currency}', { currency: currencySymbol(user.currency) })}
               value={target}
               onChangeText={setTarget}
               keyboardType="decimal-pad"
@@ -156,7 +152,6 @@ export function SavingsScreen() {
     );
   }
 
-  /* ---------- Одна цель ---------- */
   const progress = goal.saved / goal.targetAmount;
   const left = Math.max(0, goal.targetAmount - goal.saved);
 
@@ -165,7 +160,7 @@ export function SavingsScreen() {
       title={goal.name}
       onBack={() => setSelectedId(null)}
       right={
-        <Pressable onPress={() => setConfirmDelete(true)} hitSlop={10} accessibilityLabel="Delete goal">
+        <Pressable onPress={() => setConfirmDelete(true)} hitSlop={10} accessibilityLabel={t('Delete goal')}>
           <Ionicons name="trash-outline" size={22} color={s.trash.color} />
         </Pressable>
       }
@@ -173,18 +168,18 @@ export function SavingsScreen() {
         <View style={s.goalHeader}>
           <View style={s.goalStats}>
             <View>
-              <Text style={s.headerLabel}>Goal</Text>
+              <Text style={s.headerLabel}>{t('Goal')}</Text>
               <Text style={s.headerValue}>{formatMoney(goal.targetAmount, user.currency)}</Text>
             </View>
             <View>
-              <Text style={s.headerLabel}>Amount Saved</Text>
+              <Text style={s.headerLabel}>{t('Amount Saved')}</Text>
               <Text style={[s.headerValue, s.blue]}>{formatMoney(goal.saved, user.currency)}</Text>
             </View>
           </View>
           <ProgressBar
             value={progress}
             leftLabel={`${Math.round(progress * 100)}%`}
-            rightLabel={left > 0 ? `${formatMoney(left, user.currency)} left` : 'Done!'}
+            rightLabel={left > 0 ? t('{sum} left', { sum: formatMoney(left, user.currency) }) : t('Done!')}
           />
         </View>
       }
@@ -198,20 +193,20 @@ export function SavingsScreen() {
           <View key={d.id} style={s.depRow}>
             <CategoryIcon name={goal.icon} color={goal.color} size={40} rounded={14} />
             <View style={s.flex}>
-              <Text style={s.goalName}>{d.note || 'Deposit'}</Text>
+              <Text style={s.goalName}>{d.note || t('Deposit')}</Text>
               <Text style={s.depDate}>{formatTxDate(d.date)}</Text>
             </View>
             <Text style={s.depAmount}>{formatMoney(d.amount, user.currency)}</Text>
-            <Pressable onPress={() => removeDeposit(d.id)} hitSlop={8} accessibilityLabel="Delete deposit">
+            <Pressable onPress={() => removeDeposit(d.id)} hitSlop={8} accessibilityLabel={t('Delete deposit')}>
               <Ionicons name="close-circle-outline" size={20} color={s.depDate.color} />
             </Pressable>
           </View>
         ))
       )}
 
-      <Sheet visible={depositOpen} onClose={() => setDepositOpen(false)} title="Add Savings" subtitle={`Available: ${formatMoney(balance.balance, user.currency)}`}>
+      <Sheet visible={depositOpen} onClose={() => setDepositOpen(false)} title="Add Savings" subtitle={t('Available: {sum}', { sum: formatMoney(balance.balance, user.currency) })}>
         <Field
-          label={`Amount, ${currencySymbol(user.currency)}`}
+          label={t('Amount, {currency}', { currency: currencySymbol(user.currency) })}
           value={depositAmount}
           onChangeText={setDepositAmount}
           keyboardType="decimal-pad"

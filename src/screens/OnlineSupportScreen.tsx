@@ -6,6 +6,7 @@ import { useTheme } from '../context/AppContext';
 import { FAQ_ITEMS, findAnswer } from '../data/faq';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 interface Message {
   id: number;
@@ -19,10 +20,6 @@ const now = () => {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
 
-/**
- * Чат поддержки. Сервера нет, поэтому отвечает бот: ищет подходящий ответ
- * в базе вопросов (src/data/faq.ts) по ключевым словам.
- */
 export function OnlineSupportScreen() {
   const s = useStyles(makeStyles);
   const c = useTheme();
@@ -33,7 +30,7 @@ export function OnlineSupportScreen() {
     {
       id: 1,
       from: 'bot',
-      text: 'Hi! I am the FinWise assistant. Ask me about budget, password, security, currency or how to use the app.',
+      text: t('Hi! I am the FinWise assistant. Ask me about budget, password, security, currency or how to use the app.'),
       time: now(),
     },
   ]);
@@ -43,8 +40,8 @@ export function OnlineSupportScreen() {
     if (!q) return;
     const found = findAnswer(q);
     const answer = found
-      ? found.answer
-      : 'Sorry, I did not understand. Try one of the questions below or open Help → Contact Us.';
+      ? t(found.answer)
+      : t('Sorry, I did not understand. Try one of the questions below or open Help → Contact Us.');
     setMessages((m) => [
       ...m,
       { id: nextId.current++, from: 'user', text: q, time: now() },
@@ -66,8 +63,8 @@ export function OnlineSupportScreen() {
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.suggestions}>
         {FAQ_ITEMS.slice(0, 6).map((f) => (
-          <Pressable key={f.id} style={s.suggestion} onPress={() => send(f.question)}>
-            <Text style={s.suggestionText}>{f.question}</Text>
+          <Pressable key={f.id} style={s.suggestion} onPress={() => send(t(f.question))}>
+            <Text style={s.suggestionText}>{t(f.question)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -75,13 +72,13 @@ export function OnlineSupportScreen() {
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Write a message..."
+          placeholder={t('Write a message...')}
           placeholderTextColor={c.muted}
           style={s.input}
           onSubmitEditing={() => send()}
           returnKeyType="send"
         />
-        <Pressable style={s.send} onPress={() => send()} accessibilityLabel="Send">
+        <Pressable style={s.send} onPress={() => send()} accessibilityLabel={t('Send')}>
           <Ionicons name="send" size={18} color="#093030" />
         </Pressable>
       </View>

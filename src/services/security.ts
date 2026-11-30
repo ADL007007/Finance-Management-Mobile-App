@@ -3,17 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Storage from 'expo-sqlite/kv-store';
-
-/*
- * Безопасность приложения:
- *  - пароль и PIN никогда не хранятся в открытом виде, только хеш SHA-256 с солью
- *    и многократным повторением (key stretching), чтобы перебор был медленнее;
- *  - сессия и хеш PIN лежат в SecureStore (Keychain на iOS, Keystore на Android);
- *  - после нескольких неверных попыток вход временно блокируется.
- *
- * Важно: в реальном банковском приложении пароль проверяется на сервере
- * алгоритмом bcrypt/argon2. Здесь всё локально, поэтому используем то, что есть в Expo.
- */
+import { t } from '../i18n';
 
 const HASH_ITERATIONS = 1000;
 
@@ -33,7 +23,6 @@ export async function hashSecret(secret: string, salt: string): Promise<string> 
   return hash;
 }
 
-/** Сравнение без раннего выхода, чтобы время проверки не подсказывало совпадающие символы */
 export function safeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -44,9 +33,6 @@ export function safeEqual(a: string, b: string): boolean {
 export async function verifySecret(secret: string, salt: string, expectedHash: string) {
   return safeEqual(await hashSecret(secret, salt), expectedHash);
 }
-
-/* ------------------- Защищённое хранилище ------------------- */
-// SecureStore не работает в веб-версии, там используем обычное key-value хранилище.
 
 const secure = {
   get: (key: string) =>
@@ -70,8 +56,6 @@ export async function getSessionUserId(): Promise<number | null> {
 export const saveSession = (userId: number) => secure.set(SESSION_KEY, String(userId));
 export const clearSession = () => secure.remove(SESSION_KEY);
 
-/* ------------------- PIN-код ------------------- */
-
 export const PIN_LENGTH = 4;
 
 export async function hasPin(userId: number) {
@@ -94,8 +78,6 @@ export async function checkPin(userId: number, pin: string) {
 
 export const removePin = (userId: number) => secure.remove(pinKey(userId));
 
-/* ------------------- Ограничение попыток ------------------- */
-
 export const MAX_ATTEMPTS = 5;
 const LOCK_MS = 30_000;
 
@@ -113,13 +95,11 @@ async function readAttempts(scope: string): Promise<AttemptState> {
   }
 }
 
-/** Сколько секунд осталось до разблокировки (0 — можно пробовать) */
 export async function lockSecondsLeft(scope: string): Promise<number> {
   const s = await readAttempts(scope);
   return Math.max(0, Math.ceil((s.lockedUntil - Date.now()) / 1000));
 }
 
-/** Записать неудачную попытку. Возвращает, сколько попыток осталось. */
 export async function registerFailedAttempt(scope: string): Promise<number> {
   const s = await readAttempts(scope);
   const count = s.count + 1;
@@ -133,8 +113,6 @@ export async function registerFailedAttempt(scope: string): Promise<number> {
 
 export const resetAttempts = (scope: string) => secure.remove(attemptsKey(scope));
 
-/* ------------------- Биометрия ------------------- */
-
 export async function biometricAvailable(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const [hardware, enrolled] = await Promise.all([
@@ -144,17 +122,15 @@ export async function biometricAvailable(): Promise<boolean> {
   return hardware && enrolled;
 }
 
-export async function authenticateWithBiometrics(message = 'Unlock FinWise'): Promise<boolean> {
+export async function authenticateWithBiometrics(message = t('Unlock FinWise')): Promise<boolean> {
   if (!(await biometricAvailable())) return false;
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage: message,
-    cancelLabel: 'Use PIN',
+    cancelLabel: t('Use PIN'),
     disableDeviceFallback: true,
   });
   return result.success;
 }
-
-/* ------------------- Проверки ввода ------------------- */
 
 export function validatePassword(password: string): string | null {
   if (password.length < 8) return 'Password must be at least 8 characters';

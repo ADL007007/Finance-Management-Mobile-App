@@ -9,9 +9,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { t } from '../i18n';
+import { LanguageSwitch } from '../components/LanguageSwitch';
+import { useApp } from '../context/AppContext';
 
 export const OnboardingAScreen: React.FC = () => {
   const router = useRouter();
+  useApp();
 
   const handleNextPress = () => {
     router.push('/onboarding-2');
@@ -21,14 +25,15 @@ export const OnboardingAScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
 
-      {/* Верхний зеленый блок с заголовком */}
       <View style={styles.topSection}>
+        <View style={styles.langRow}>
+          <LanguageSwitch />
+        </View>
         <Text style={styles.headerTitle}>
-          Welcome To{'\n'}Expense Manager
+          {t('Welcome To\nExpense Manager')}
         </Text>
       </View>
 
-      {/* Нижняя белая карточка со скруглением */}
       <View style={styles.bottomCard}>
         <View style={styles.illustrationWrapper}>
           <View style={styles.circleBackdrop}>
@@ -42,10 +47,9 @@ export const OnboardingAScreen: React.FC = () => {
             activeOpacity={0.7}
             onPress={handleNextPress}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{t('Next')}</Text>
           </TouchableOpacity>
 
-          {/* Индикатор пагинации (шаг 1 активен) */}
           <View style={styles.paginationDots}>
             <View style={[styles.dot, styles.activeDot]} />
             <View style={[styles.dot, styles.inactiveDot]} />
@@ -57,6 +61,7 @@ export const OnboardingAScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  langRow: { position: 'absolute', top: 8, right: 20 },
   container: {
     flex: 1,
     backgroundColor: '#00D09E',

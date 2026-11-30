@@ -9,6 +9,7 @@ import { Button, ErrorText, Field, SectionHeader } from '../components/ui';
 import { useApp, useUser } from '../context/AppContext';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 export function EditMyProfileScreen() {
   const s = useStyles(makeStyles);
@@ -39,7 +40,6 @@ export function EditMyProfileScreen() {
     else router.back();
   };
 
-  // Переключатели сохраняются сразу
   const toggle = (key: 'darkTheme' | 'pushEnabled') => (value: boolean) => {
     updateProfile({ [key]: value });
   };
@@ -55,7 +55,7 @@ export function EditMyProfileScreen() {
         </View>
         {!!avatarUri && (
           <Pressable onPress={() => setAvatarUri('')}>
-            <Text style={s.remove}>Remove photo</Text>
+            <Text style={s.remove}>{t('Remove photo')}</Text>
           </Pressable>
         )}
       </View>
@@ -66,7 +66,7 @@ export function EditMyProfileScreen() {
       <Field label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
 
       <View style={s.switchRow}>
-        <Text style={s.switchLabel}>Push Notifications</Text>
+        <Text style={s.switchLabel}>{t('Push Notifications')}</Text>
         <Switch
           value={user.pushEnabled}
           onValueChange={toggle('pushEnabled')}
@@ -75,7 +75,7 @@ export function EditMyProfileScreen() {
         />
       </View>
       <View style={s.switchRow}>
-        <Text style={s.switchLabel}>Turn Dark Theme</Text>
+        <Text style={s.switchLabel}>{t('Turn Dark Theme')}</Text>
         <Switch
           value={user.darkTheme}
           onValueChange={toggle('darkTheme')}

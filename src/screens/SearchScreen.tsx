@@ -12,6 +12,7 @@ import { formatMoney, fromDateKey, parseUserDate, toDateKey } from '../utils/for
 import { currentRange, type Period } from '../utils/period';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 type TypeFilter = 'All' | 'Income' | 'Expense';
 type DatePreset = 'All time' | Period | 'Custom';
@@ -29,7 +30,6 @@ export function SearchScreen() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
 
-  // Небольшая задержка, чтобы не делать запрос на каждую букву
   useEffect(() => {
     const t = setTimeout(() => setQuery(text), 250);
     return () => clearTimeout(t);
@@ -43,7 +43,7 @@ export function SearchScreen() {
   if (preset === 'Custom') {
     const a = parseUserDate(from);
     const b = parseUserDate(to);
-    if ((from && !a) || (to && !b)) rangeError = 'Use DD/MM/YYYY';
+    if ((from && !a) || (to && !b)) rangeError = t('Use DD/MM/YYYY');
     else if (a || b) {
       const end = b ? fromDateKey(b) : new Date(2100, 0, 1);
       end.setDate(end.getDate() + 1);
@@ -89,7 +89,7 @@ export function SearchScreen() {
         }}
       />
 
-      <Text style={s.label}>Categories</Text>
+      <Text style={s.label}>{t('Categories')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         <Chip label="Any" active={categoryId === null} onPress={() => setCategoryId(null)} />
         {categories.map((cat) => (
@@ -97,7 +97,7 @@ export function SearchScreen() {
         ))}
       </ScrollView>
 
-      <Text style={s.label}>Date</Text>
+      <Text style={s.label}>{t('Date')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         {PRESETS.map((p) => (
           <Chip
@@ -120,7 +120,7 @@ export function SearchScreen() {
       )}
 
       <View style={s.summary}>
-        <Text style={s.summaryText}>Found: {results.length}</Text>
+        <Text style={s.summaryText}>{t('Found: {n}', { n: results.length })}</Text>
         <Text style={[s.summaryText, { color: c.primary }]}>{formatMoney(income, user.currency, { sign: true })}</Text>
         <Text style={[s.summaryText, { color: c.blue }]}>{formatMoney(-expense, user.currency)}</Text>
       </View>
@@ -138,7 +138,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   const s = useStyles(makeStyles);
   return (
     <Pressable onPress={onPress} style={[s.chip, active && s.chipActive]} accessibilityState={{ selected: active }}>
-      <Text style={[s.chipText, active && s.chipTextActive]}>{label}</Text>
+      <Text style={[s.chipText, active && s.chipTextActive]}>{t(label)}</Text>
     </Pressable>
   );
 }

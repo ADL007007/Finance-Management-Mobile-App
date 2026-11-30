@@ -10,6 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { markOnboardingSeen } from '../services/onboarding';
+import { t } from '../i18n';
 
 export const OnboardingBScreen: React.FC = () => {
   const router = useRouter();
@@ -23,14 +24,12 @@ export const OnboardingBScreen: React.FC = () => {
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <StatusBar style="dark" />
 
-      {/* Верхний зеленый блок с вопросом */}
       <View style={styles.topSection}>
         <Text style={styles.headerTitle}>
-          Are You Ready To{'\n'}Take Control Of{'\n'}Your Finances?
+          {t('Are You Ready To\nTake Control Of\nYour Finances?')}
         </Text>
       </View>
 
-      {/* Нижняя белая карточка со скруглением */}
       <View style={styles.bottomCard}>
         <View style={styles.illustrationWrapper}>
           <View style={styles.circleBackdrop}>
@@ -44,10 +43,9 @@ export const OnboardingBScreen: React.FC = () => {
             activeOpacity={0.7}
             onPress={handleNextPress}
           >
-            <Text style={styles.nextText}>Next</Text>
+            <Text style={styles.nextText}>{t('Next')}</Text>
           </TouchableOpacity>
 
-          {/* Индикатор пагинации (шаг 2 активен) */}
           <View style={styles.paginationDots}>
             <View style={[styles.dot, styles.inactiveDot]} />
             <View style={[styles.dot, styles.activeDot]} />

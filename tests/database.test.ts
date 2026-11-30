@@ -1,9 +1,4 @@
 /// <reference types="node" />
-/**
- * Тесты слоя базы данных (src/db) без телефона: вместо expo-sqlite используется
- * встроенный в Node.js модуль node:sqlite с тем же набором методов.
- * Запуск: npm test   (нужен Node.js 22.13 или новее)
- */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -15,7 +10,6 @@ import * as fmt from '../src/utils/format';
 
 type Params = (string | number | null)[];
 
-/** Обёртка node:sqlite под интерфейс SQLiteDatabase из expo-sqlite */
 function createTestDb() {
   const raw = new DatabaseSync(':memory:');
   const norm = (a: unknown[]): Params => (a.length === 1 && Array.isArray(a[0]) ? a[0] : a) as Params;
@@ -25,7 +19,6 @@ function createTestDb() {
       const r = raw.prepare(sql).run(...norm(a));
       return { changes: Number(r.changes), lastInsertRowId: Number(r.lastInsertRowid) };
     },
-    // node:sqlite возвращает объекты без прототипа — превращаем в обычные
     getAllAsync: async (sql: string, ...a: unknown[]) => raw.prepare(sql).all(...norm(a)).map((r) => ({ ...r })),
     getFirstAsync: async (sql: string, ...a: unknown[]) => {
       const row = raw.prepare(sql).get(...norm(a));
@@ -42,7 +35,6 @@ function createTestDb() {
       }
     },
   };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return db as any;
 }
 

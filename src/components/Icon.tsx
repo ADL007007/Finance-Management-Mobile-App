@@ -4,7 +4,6 @@ import { Ionicons } from '@expo/vector-icons';
 
 export type IconName = keyof typeof Ionicons.glyphMap;
 
-/** Иконки хранятся в базе строкой — проверяем, что такая иконка существует */
 export function safeIcon(name: string, fallback: IconName = 'pricetag-outline'): IconName {
   return name in Ionicons.glyphMap ? (name as IconName) : fallback;
 }
@@ -46,7 +45,6 @@ interface Props {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Цветной квадрат с иконкой — для операций, категорий и целей */
 export function CategoryIcon({ name, color, size = 44, rounded = 16, style }: Props) {
   return (
     <View

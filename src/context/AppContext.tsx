@@ -29,13 +29,8 @@ import {
   verifySecret,
 } from '../services/security';
 import { darkPalette, lightPalette, type Palette } from '../theme/colors';
-
-/*
- * Главный контекст приложения: текущий пользователь, вход/выход, блокировка PIN-кодом,
- * тема и счётчик изменений данных (dataVersion). Когда операция добавлена или удалена,
- * вызываем notifyDataChanged(), и все экраны, которые читают данные через useDbQuery,
- * автоматически перечитывают их из базы.
- */
+import { applyLanguage, t, type Language } from '../i18n';
+import { loadSavedLanguage, saveLanguage } from '../i18n/storage';
 
 export interface SignupData {
   name: string;
@@ -51,6 +46,8 @@ interface AppContextValue {
   user: User | null;
   locked: boolean;
   colors: Palette;
+  language: Language;
+  setLanguage: (lang: Language) => Promise<void>;
   dataVersion: number;
   notifyDataChanged: () => void;
   login: (email: string, password: string) => Promise<string | null>;
@@ -72,11 +69,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [locked, setLocked] = useState(false);
   const [dataVersion, setDataVersion] = useState(0);
+  const [language, setLanguageState] = useState<Language>('ru');
 
-  // Восстановление сессии при запуске
   useEffect(() => {
     (async () => {
       try {
+        const lang = await loadSavedLanguage();
+        applyLanguage(lang);
+        setLanguageState(lang);
         const id = await getSessionUserId();
         const u = id ? await getUserById(db, id) : null;
         if (u) {
@@ -98,24 +98,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [db]
   );
 
+  const setLanguage = useCallback(async (lang: Language) => {
+    applyLanguage(lang);
+    setLanguageState(lang);
+    await saveLanguage(lang);
+  }, []);
+
   const notifyDataChanged = useCallback(() => setDataVersion((v) => v + 1), []);
 
   const login = useCallback(
     async (email: string, password: string) => {
       const scope = `login_${email.trim().toLowerCase()}`;
       const wait = await lockSecondsLeft(scope);
-      if (wait > 0) return `Too many attempts. Try again in ${wait} s.`;
-      if (!email.trim() || !password) return 'Enter email and password';
+      if (wait > 0) return t('Too many attempts. Try again in {n} s.', { n: wait });
+      if (!email.trim() || !password) return t('Enter email and password');
 
       const cred = await getCredentialsByEmail(db, email);
       const ok = cred ? await verifySecret(password, cred.salt, cred.hash) : false;
       if (!cred || !ok) {
         const left = await registerFailedAttempt(scope);
-        // Одинаковое сообщение для "нет такого email" и "неверный пароль" —
-        // так злоумышленник не узнает, какие email зарегистрированы
         return left > 0
-          ? `Wrong email or password. Attempts left: ${left}`
-          : 'Too many attempts. Login is locked for 30 seconds.';
+          ? t('Wrong email or password. Attempts left: {n}', { n: left })
+          : t('Too many attempts. Login is locked for 30 seconds.');
       }
       await resetAttempts(scope);
       await saveSession(cred.id);
@@ -128,12 +132,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const register = useCallback(
     async (data: SignupData) => {
-      if (data.name.trim().length < 2) return 'Enter your full name';
-      if (!validateEmail(data.email)) return 'Enter a valid email';
-      if (!validatePhone(data.phone)) return 'Enter a valid phone number';
+      if (data.name.trim().length < 2) return t('Enter your full name');
+      if (!validateEmail(data.email)) return t('Enter a valid email');
+      if (!validatePhone(data.phone)) return t('Enter a valid phone number');
       const pwError = validatePassword(data.password);
-      if (pwError) return pwError;
-      if (await emailExists(db, data.email)) return 'This email is already registered';
+      if (pwError) return t(pwError);
+      if (await emailExists(db, data.email)) return t('This email is already registered');
 
       const salt = generateSalt();
       const hash = await hashSecret(data.password, salt);
@@ -156,14 +160,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const updateProfile = useCallback(
     async (patch: UserPatch) => {
-      if (!user) return 'Not logged in';
-      if (patch.name !== undefined && patch.name.trim().length < 2) return 'Name is too short';
+      if (!user) return t('Not logged in');
+      if (patch.name !== undefined && patch.name.trim().length < 2) return t('Name is too short');
       if (patch.email !== undefined) {
-        if (!validateEmail(patch.email)) return 'Enter a valid email';
-        if (await emailExists(db, patch.email, user.id)) return 'This email is already used';
+        if (!validateEmail(patch.email)) return t('Enter a valid email');
+        if (await emailExists(db, patch.email, user.id)) return t('This email is already used');
       }
-      if (patch.phone !== undefined && !validatePhone(patch.phone)) return 'Enter a valid phone number';
-      if (patch.monthlyBudget !== undefined && !(patch.monthlyBudget >= 0)) return 'Invalid budget';
+      if (patch.phone !== undefined && !validatePhone(patch.phone)) return t('Enter a valid phone number');
+      if (patch.monthlyBudget !== undefined && !(patch.monthlyBudget >= 0)) return t('Invalid budget');
       await updateUser(db, user.id, patch);
       await reloadUser(user.id);
       return null;
@@ -173,13 +177,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const changePassword = useCallback(
     async (current: string, next: string) => {
-      if (!user) return 'Not logged in';
+      if (!user) return t('Not logged in');
       const cred = await getCredentialsById(db, user.id);
       if (!cred || !(await verifySecret(current, cred.salt, cred.hash)))
-        return 'Current password is wrong';
+        return t('Current password is wrong');
       const pwError = validatePassword(next);
-      if (pwError) return pwError;
-      if (current === next) return 'New password must be different';
+      if (pwError) return t(pwError);
+      if (current === next) return t('New password must be different');
       const salt = generateSalt();
       await updatePassword(db, user.id, await hashSecret(next, salt), salt);
       return null;
@@ -203,11 +207,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const resetPassword = useCallback(
     async (email: string, birthDate: string, next: string) => {
       const cred = await getCredentialsByEmail(db, email);
-      // Повторно проверяем данные, чтобы экран нового пароля нельзя было открыть в обход
       if (!cred || cred.birthDate === '' || cred.birthDate !== birthDate)
-        return 'Verification failed. Start again.';
+        return t('Verification failed. Start again.');
       const pwError = validatePassword(next);
-      if (pwError) return pwError;
+      if (pwError) return t(pwError);
       const salt = generateSalt();
       await updatePassword(db, cred.id, await hashSecret(next, salt), salt);
       return null;
@@ -217,9 +220,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccount = useCallback(
     async (password: string) => {
-      if (!user) return 'Not logged in';
+      if (!user) return t('Not logged in');
       const cred = await getCredentialsById(db, user.id);
-      if (!cred || !(await verifySecret(password, cred.salt, cred.hash))) return 'Wrong password';
+      if (!cred || !(await verifySecret(password, cred.salt, cred.hash))) return t('Wrong password');
       await deleteUser(db, user.id);
       await removePin(user.id);
       await logout();
@@ -237,6 +240,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       user,
       locked,
       colors,
+      language,
+      setLanguage,
       dataVersion,
       notifyDataChanged,
       login,
@@ -255,6 +260,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       user,
       locked,
       colors,
+      language,
+      setLanguage,
       dataVersion,
       notifyDataChanged,
       login,
@@ -278,7 +285,6 @@ export function useApp(): AppContextValue {
   return ctx;
 }
 
-// Пустой пользователь на долю секунды после выхода, пока навигатор закрывает экраны
 const SIGNED_OUT: User = {
   id: 0,
   name: '',
@@ -294,7 +300,6 @@ const SIGNED_OUT: User = {
   createdAt: '',
 };
 
-/** Для экранов, где пользователь точно вошёл (защищены Stack.Protected) */
 export function useUser(): User {
   return useApp().user ?? SIGNED_OUT;
 }

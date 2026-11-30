@@ -11,9 +11,8 @@ import type { Transaction } from '../db/types';
 import { formatMoney, formatMonthTitle, formatTxDate, fromLocalIso } from '../utils/format';
 import { currentRange } from '../utils/period';
 import { useStyles } from '../theme/useStyles';
+import { t } from '../i18n';
 import type { Palette } from '../theme/colors';
-
-/* ------------------- Баланс и бюджет в шапке ------------------- */
 
 export interface BalanceData {
   balance: number;
@@ -31,7 +30,6 @@ export function useBalance() {
         getTotalSaved(db, uid),
       ]);
       return {
-        // Доступный баланс = все доходы − все расходы − отложенное в цели
         balance: all.income - all.expense - saved,
         monthIncome: month.income,
         monthExpense: month.expense,
@@ -43,7 +41,6 @@ export function useBalance() {
   );
 }
 
-/** Блок "Total Balance / Expense this month / прогресс бюджета" */
 export function BalanceHeader() {
   const s = useStyles(makeStyles);
   const user = useUser();
@@ -51,15 +48,15 @@ export function BalanceHeader() {
   const budget = user.monthlyBudget;
   const ratio = budget > 0 ? data.monthExpense / budget : 0;
 
-  let caption = 'Set a monthly budget in Settings to track spending.';
+  let caption = t('Set a monthly budget in Settings to track spending.');
   if (budget > 0) {
     const pct = Math.round(ratio * 100);
     caption =
       ratio > 1
-        ? `Budget exceeded by ${formatMoney(data.monthExpense - budget, user.currency)}.`
+        ? t('Budget exceeded by {sum}.', { sum: formatMoney(data.monthExpense - budget, user.currency) })
         : ratio >= 0.8
-          ? `${pct}% of your budget spent. Be careful.`
-          : `${pct}% of your budget spent, looks good.`;
+          ? t('{pct}% of your budget spent. Be careful.', { pct })
+          : t('{pct}% of your budget spent, looks good.', { pct });
   }
 
   return (
@@ -68,7 +65,7 @@ export function BalanceHeader() {
         <Pressable style={s.statCol} onPress={() => router.push('/transactions')}>
           <View style={s.statLabelRow}>
             <Ionicons name="wallet-outline" size={14} color={s.statLabel.color} />
-            <Text style={s.statLabel}>Total Balance</Text>
+            <Text style={s.statLabel}>{t('Total Balance')}</Text>
           </View>
           <Text style={s.balanceValue} numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(data.balance, user.currency)}
@@ -81,7 +78,7 @@ export function BalanceHeader() {
         >
           <View style={s.statLabelRow}>
             <Ionicons name="card-outline" size={14} color={s.statLabel.color} />
-            <Text style={s.statLabel}>Expense this month</Text>
+            <Text style={s.statLabel}>{t('Expense this month')}</Text>
           </View>
           <Text style={s.expenseValue} numberOfLines={1} adjustsFontSizeToFit>
             {formatMoney(-data.monthExpense, user.currency)}
@@ -107,8 +104,6 @@ export function BalanceHeader() {
   );
 }
 
-/* ------------------- Строка операции ------------------- */
-
 export function TransactionRow({ tx, onPress }: { tx: Transaction; onPress?: () => void }) {
   const s = useStyles(makeStyles);
   const user = useUser();
@@ -129,7 +124,7 @@ export function TransactionRow({ tx, onPress }: { tx: Transaction; onPress?: () 
       <View style={s.txCategoryCol}>
         <View style={s.txSep} />
         <Text style={s.txCategory} numberOfLines={1}>
-          {tx.categoryName}
+          {t(tx.categoryName)}
         </Text>
         <View style={s.txSep} />
       </View>
@@ -140,7 +135,6 @@ export function TransactionRow({ tx, onPress }: { tx: Transaction; onPress?: () 
   );
 }
 
-/** Список операций, сгруппированный по месяцам */
 export function TransactionList({
   items,
   grouped = true,
@@ -174,7 +168,7 @@ export function TransactionList({
             <View style={s.monthRow}>
               <Text style={s.monthTitle}>{g.title}</Text>
               {onCalendar && (
-                <Pressable onPress={onCalendar} style={s.calendarBtn} accessibilityLabel="Open calendar">
+                <Pressable onPress={onCalendar} style={s.calendarBtn} accessibilityLabel={t('Open calendar')}>
                   <Ionicons name="calendar-outline" size={16} color="#093030" />
                 </Pressable>
               )}
@@ -188,8 +182,6 @@ export function TransactionList({
     </View>
   );
 }
-
-/* ------------------- Столбчатая диаграмма ------------------- */
 
 export interface ChartPoint {
   label: string;
@@ -229,15 +221,13 @@ export function BarChart({ data, height = 150 }: { data: ChartPoint[]; height?: 
       </View>
       <View style={s.legend}>
         <View style={[s.legendDot, s.barIncome]} />
-        <Text style={s.legendText}>Income</Text>
+        <Text style={s.legendText}>{t('Income')}</Text>
         <View style={[s.legendDot, s.barExpense]} />
-        <Text style={s.legendText}>Expense</Text>
+        <Text style={s.legendText}>{t('Expense')}</Text>
       </View>
     </View>
   );
 }
-
-/* ------------------- Карточки дохода/расхода ------------------- */
 
 export function IncomeExpenseCards({
   income,
@@ -248,7 +238,6 @@ export function IncomeExpenseCards({
 }: {
   income: number;
   expense: number;
-  /** Карточки на светлом листе, а не в зелёной шапке */
   onSheet?: boolean;
   active?: 'income' | 'expense' | null;
   onPress?: (type: 'income' | 'expense') => void;
@@ -272,7 +261,7 @@ export function IncomeExpenseCards({
             color={on ? '#FFFFFF' : colors.blue}
           />
         </View>
-        <Text style={[s.ieTitle, on && s.ieTextActive]}>{type === 'income' ? 'Income' : 'Expense'}</Text>
+        <Text style={[s.ieTitle, on && s.ieTextActive]}>{t(type === 'income' ? 'Income' : 'Expense')}</Text>
         <Text
           style={[s.ieValue, type === 'expense' && !on && { color: colors.blue }, on && s.ieTextActive]}
           numberOfLines={1}

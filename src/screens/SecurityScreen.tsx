@@ -15,10 +15,13 @@ import {
 } from '../services/security';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 type Step = 'current' | 'new' | 'confirm';
 
-/** PIN-код, биометрия и условия использования */
+const TERMS =
+  'FinWise is a personal finance diary. All data is stored locally on your device. The app does not give financial advice and is not connected to your bank. Exchange rates are taken from public sources and may differ from bank rates. You are responsible for keeping your password and PIN secret.';
+
 export function SecurityScreen() {
   const s = useStyles(makeStyles);
   const { updateProfile, colors } = useApp();
@@ -52,38 +55,37 @@ export function SecurityScreen() {
     if (!flow) return;
     setValue('');
     if (flow.step === 'current') {
-      if (!(await checkPin(user.id, v))) return setError('Wrong PIN');
+      if (!(await checkPin(user.id, v))) return setError(t('Wrong PIN'));
       setError(null);
       if (flow.mode === 'remove') {
         await removePin(user.id);
         await updateProfile({ biometricEnabled: false });
         setFlow(null);
-        setInfo('PIN removed. The app will open without a PIN.');
+        setInfo(t('PIN removed. The app will open without a PIN.'));
         return refresh();
       }
       return setFlow({ mode: 'change', step: 'new' });
     }
     if (flow.step === 'new') {
-      if (/^(\d)\1+$/.test(v) || '0123456789'.includes(v)) return setError('PIN is too simple, try another');
+      if (/^(\d)\1+$/.test(v) || '0123456789'.includes(v)) return setError(t('PIN is too simple, try another'));
       setNewPin(v);
       setError(null);
       return setFlow({ mode: 'change', step: 'confirm' });
     }
     if (v !== newPin) {
       setFlow({ mode: 'change', step: 'new' });
-      return setError('PINs do not match, try again');
+      return setError(t('PINs do not match, try again'));
     }
     await setPin(user.id, v);
     setFlow(null);
-    setInfo('PIN saved. It will be asked every time you open the app.');
+    setInfo(t('PIN saved. It will be asked every time you open the app.'));
     refresh();
   };
 
   const toggleBiometric = async (on: boolean) => {
     if (on) {
-      if (!pinSet) return setInfo('Set a PIN first, it is used if fingerprint fails.');
-      // Подтверждаем, что палец/лицо принадлежит владельцу
-      if (!(await authenticateWithBiometrics('Confirm to enable'))) return;
+      if (!pinSet) return setInfo(t('Set a PIN first, it is used if fingerprint fails.'));
+      if (!(await authenticateWithBiometrics(t('Confirm to enable')))) return;
     }
     await updateProfile({ biometricEnabled: on });
   };
@@ -93,7 +95,7 @@ export function SecurityScreen() {
 
   return (
     <Screen title="Security">
-      <Text style={s.section}>Security</Text>
+      <Text style={s.section}>{t('Security')}</Text>
       <Row icon="keypad-outline" label={pinSet ? 'Change PIN' : 'Set PIN'} onPress={startChange} />
       {pinSet && (
         <Row
@@ -109,8 +111,8 @@ export function SecurityScreen() {
       <View style={s.row}>
         <Ionicons name="finger-print" size={22} color={colors.text} />
         <View style={s.flex}>
-          <Text style={s.label}>Fingerprint / Face ID</Text>
-          {!bioAvailable && <Text style={s.hint}>Not available on this device</Text>}
+          <Text style={s.label}>{t('Fingerprint / Face ID')}</Text>
+          {!bioAvailable && <Text style={s.hint}>{t('Not available on this device')}</Text>}
         </View>
         <Switch
           value={user.biometricEnabled}
@@ -124,11 +126,11 @@ export function SecurityScreen() {
       {info && <Text style={s.info}>{info}</Text>}
 
       <View style={s.tips}>
-        <Text style={s.tipsTitle}>How your data is protected</Text>
-        <Text style={s.tip}>• Password and PIN are stored only as salted SHA-256 hashes.</Text>
-        <Text style={s.tip}>• Session and PIN are kept in the secure storage of the phone (Keychain / Keystore).</Text>
-        <Text style={s.tip}>• After 5 wrong attempts login is locked for 30 seconds.</Text>
-        <Text style={s.tip}>• All data stays on this device, nothing is sent to a server.</Text>
+        <Text style={s.tipsTitle}>{t('How your data is protected')}</Text>
+        <Text style={s.tip}>{t('• Password and PIN are stored only as salted SHA-256 hashes.')}</Text>
+        <Text style={s.tip}>{t('• Session and PIN are kept in the secure storage of the phone (Keychain / Keystore).')}</Text>
+        <Text style={s.tip}>{t('• After 5 wrong attempts login is locked for 30 seconds.')}</Text>
+        <Text style={s.tip}>{t('• All data stays on this device, nothing is sent to a server.')}</Text>
       </View>
 
       <Sheet visible={!!flow} onClose={() => setFlow(null)} title={stepTitle}>
@@ -138,11 +140,7 @@ export function SecurityScreen() {
       </Sheet>
 
       <Sheet visible={terms} onClose={() => setTerms(false)} title="Terms And Conditions">
-        <Text style={s.terms}>
-          FinWise is a personal finance diary. All data is stored locally on your device. The app does not give
-          financial advice and is not connected to your bank. Exchange rates are taken from public sources and may
-          differ from bank rates. You are responsible for keeping your password and PIN secret.
-        </Text>
+        <Text style={s.terms}>{t(TERMS)}</Text>
         <Button title="Accept" onPress={() => setTerms(false)} />
       </Sheet>
     </Screen>
@@ -155,7 +153,7 @@ function Row({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; l
   return (
     <Pressable style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]} onPress={onPress}>
       <Ionicons name={icon} size={22} color={colors.text} />
-      <Text style={[s.label, s.flex]}>{label}</Text>
+      <Text style={[s.label, s.flex]}>{t(label)}</Text>
       <Ionicons name="chevron-forward" size={18} color={colors.muted} />
     </Pressable>
   );

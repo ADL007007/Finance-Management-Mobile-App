@@ -7,10 +7,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { isOnboardingSeen } from '../services/onboarding';
 
-// Заставку показываем подольше только при первом открытии приложения
 let splashShown = false;
 
-/** Стартовый экран: решает, куда отправить пользователя */
 export function LaunchAScreen() {
   const { user, locked } = useApp();
 

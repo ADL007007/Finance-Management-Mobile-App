@@ -10,8 +10,6 @@ import type {
 } from './types';
 import type { DateRange } from '../utils/period';
 
-/* ----------------------------- Категории ----------------------------- */
-
 export async function getCategories(db: SQLiteDatabase, userId: number, type?: TxType) {
   return db.getAllAsync<Category>(
     `SELECT id, name, type, icon, color FROM categories
@@ -31,7 +29,6 @@ export async function getCategory(db: SQLiteDatabase, userId: number, id: number
   );
 }
 
-/** Категории с суммой операций за период */
 export async function getCategoriesWithTotals(
   db: SQLiteDatabase,
   userId: number,
@@ -86,8 +83,6 @@ export async function deleteCategory(db: SQLiteDatabase, userId: number, id: num
   await db.runAsync('DELETE FROM categories WHERE id = ? AND user_id = ?', id, userId);
 }
 
-/* ----------------------------- Операции ----------------------------- */
-
 const TX_SELECT = `
   SELECT t.id, t.category_id AS categoryId, c.name AS categoryName, c.icon AS categoryIcon,
          c.color AS categoryColor, t.type, t.title, t.amount, t.note, t.date
@@ -118,7 +113,6 @@ export async function getTransactions(db: SQLiteDatabase, userId: number, f: TxF
     params.push(f.range.start, f.range.end);
   }
   if (f.search?.trim()) {
-    // ESCAPE защищает от того, что % и _ в поиске будут работать как шаблон
     const q = `%${f.search.trim().replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
     where.push("(t.title LIKE ? ESCAPE '\\' OR t.note LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')");
     params.push(q, q, q);
@@ -178,7 +172,6 @@ export async function deleteTransaction(db: SQLiteDatabase, userId: number, id: 
   await db.runAsync('DELETE FROM transactions WHERE id = ? AND user_id = ?', id, userId);
 }
 
-/** Сумма доходов и расходов. Без range — за всё время. */
 export async function getTotals(db: SQLiteDatabase, userId: number, range?: DateRange): Promise<Totals> {
   const row = await db.getFirstAsync<Totals>(
     `SELECT
@@ -195,12 +188,10 @@ export async function getTotals(db: SQLiteDatabase, userId: number, range?: Date
   return row ?? { income: 0, expense: 0 };
 }
 
-/** Итоги по нескольким диапазонам сразу — для графиков */
 export async function getTotalsByRanges(db: SQLiteDatabase, userId: number, ranges: DateRange[]) {
   return Promise.all(ranges.map((r) => getTotals(db, userId, r)));
 }
 
-/** Сумма по дням месяца — для календаря */
 export async function getDailyTotals(db: SQLiteDatabase, userId: number, range: DateRange) {
   return db.getAllAsync<{ day: string; income: number; expense: number }>(
     `SELECT substr(date, 1, 10) AS day,
@@ -215,8 +206,6 @@ export async function getDailyTotals(db: SQLiteDatabase, userId: number, range: 
   );
 }
 
-/* ----------------------------- Накопления ----------------------------- */
-
 export async function getSavingsGoals(db: SQLiteDatabase, userId: number) {
   return db.getAllAsync<SavingsGoal>(
     `SELECT g.id, g.name, g.icon, g.color, g.target_amount AS targetAmount,
@@ -230,7 +219,6 @@ export async function getSavingsGoals(db: SQLiteDatabase, userId: number) {
   );
 }
 
-/** Всего отложено во все цели — эти деньги вычитаются из доступного баланса */
 export async function getTotalSaved(db: SQLiteDatabase, userId: number) {
   const row = await db.getFirstAsync<{ total: number }>(
     `SELECT COALESCE(SUM(d.amount), 0) AS total

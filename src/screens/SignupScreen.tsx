@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext';
 import { parseUserDate, toDateKey } from '../utils/format';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 export function SignupScreen() {
   const s = useStyles(makeStyles);
@@ -80,14 +81,14 @@ export function SignupScreen() {
         />
         <Field label="Confirm Password" value={form.confirm} onChangeText={set('confirm')} placeholder="••••••••" password />
         <Text style={s.note}>
-          Date of birth is used to restore your password. All data is stored only on this device.
+          {t('Date of birth is used to restore your password. All data is stored only on this device.')}
         </Text>
         <ErrorText>{error}</ErrorText>
         <Button title="Sign Up" onPress={submit} loading={loading} style={s.wide} />
         <View style={s.footer}>
-          <Text style={s.footerText}>Already have an account? </Text>
+          <Text style={s.footerText}>{t('Already have an account?')} </Text>
           <Pressable onPress={() => router.replace('/login')}>
-            <Text style={s.footerLink}>Log In</Text>
+            <Text style={s.footerLink}>{t('Log In')}</Text>
           </Pressable>
         </View>
       </View>

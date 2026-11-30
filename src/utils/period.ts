@@ -1,9 +1,9 @@
-import { MONTH_NAMES, WEEKDAY_SHORT, toDateKey } from './format';
+import { monthShort, toDateKey, weekdayShort } from './format';
+import { t } from '../i18n';
 
 export type Period = 'Daily' | 'Weekly' | 'Monthly' | 'Yearly';
 export const PERIODS: Period[] = ['Daily', 'Weekly', 'Monthly', 'Yearly'];
 
-/** Диапазон дат [start, end) в формате "YYYY-MM-DD" — удобно для SQL-сравнения строк */
 export interface DateRange {
   start: string;
   end: string;
@@ -14,9 +14,8 @@ export interface Bucket extends DateRange {
 }
 
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-const startOfWeek = (d: Date) => addDays(d, -((d.getDay() + 6) % 7)); // понедельник
+const startOfWeek = (d: Date) => addDays(d, -((d.getDay() + 6) % 7));
 
-/** Текущий период целиком: сегодня / эта неделя / этот месяц / этот год */
 export function currentRange(period: Period, ref = new Date()): DateRange {
   const day = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
   switch (period) {
@@ -43,7 +42,6 @@ export function monthRange(year: number, month: number): DateRange {
   };
 }
 
-/** Столбики для графика: 7 дней / 4 недели / 6 месяцев / 5 лет, последний — текущий */
 export function chartBuckets(period: Period, ref = new Date()): Bucket[] {
   const day = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
   const result: Bucket[] = [];
@@ -52,7 +50,7 @@ export function chartBuckets(period: Period, ref = new Date()): Bucket[] {
       for (let i = 6; i >= 0; i--) {
         const d = addDays(day, -i);
         result.push({
-          label: WEEKDAY_SHORT[(d.getDay() + 6) % 7],
+          label: weekdayShort((d.getDay() + 6) % 7),
           start: toDateKey(d),
           end: toDateKey(addDays(d, 1)),
         });
@@ -74,7 +72,7 @@ export function chartBuckets(period: Period, ref = new Date()): Bucket[] {
       for (let i = 5; i >= 0; i--) {
         const m = new Date(ref.getFullYear(), ref.getMonth() - i, 1);
         result.push({
-          label: MONTH_NAMES[m.getMonth()].slice(0, 3),
+          label: monthShort(m.getMonth()),
           ...monthRange(m.getFullYear(), m.getMonth()),
         });
       }
@@ -96,12 +94,12 @@ export function chartBuckets(period: Period, ref = new Date()): Bucket[] {
 export function periodLabel(period: Period): string {
   switch (period) {
     case 'Daily':
-      return 'today';
+      return t('today');
     case 'Weekly':
-      return 'this week';
+      return t('this week');
     case 'Monthly':
-      return 'this month';
+      return t('this month');
     case 'Yearly':
-      return 'this year';
+      return t('this year');
   }
 }

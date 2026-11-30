@@ -8,6 +8,7 @@ import { fetchExchangeRates, type RateItem } from '../services/currencyApi';
 import { parseAmount } from '../utils/format';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 const BASE_CURRENCIES = ['KZT', 'USD', 'EUR', 'RUB'] as const;
 const TARGET_QUOTES = ['KZT', 'USD', 'EUR', 'RUB', 'GBP', 'CNY', 'TRY', 'JPY'];
@@ -18,12 +19,10 @@ const format = (n: number) => {
   return `${i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}.${f}`;
 };
 
-/** Курсы валют и конвертер */
 export function CurrencyRatesScreen() {
   const s = useStyles(makeStyles);
   const c = useTheme();
   const user = useUser();
-  // По умолчанию показываем курс доллара, а если валюта пользователя не тенге — её
   const [base, setBase] = useState<(typeof BASE_CURRENCIES)[number]>(
     user.currency === 'KZT' ? 'USD' : user.currency
   );
@@ -39,7 +38,7 @@ export function CurrencyRatesScreen() {
       const list = await fetchExchangeRates(b, TARGET_QUOTES.filter((q) => q !== b));
       if (isActive()) setRates(list);
     } catch (e) {
-      if (isActive()) setError(e instanceof Error ? e.message : 'Loading error');
+      if (isActive()) setError(e instanceof Error ? e.message : t('Loading error'));
     } finally {
       if (isActive()) setLoading(false);
     }
@@ -60,14 +59,14 @@ export function CurrencyRatesScreen() {
     <Screen
       title="Exchange Rates"
       right={
-        <Pressable onPress={() => load(base)} style={s.refresh} accessibilityLabel="Refresh rates">
+        <Pressable onPress={() => load(base)} style={s.refresh} accessibilityLabel={t('Refresh rates')}>
           <Ionicons name="refresh" size={18} color="#093030" />
         </Pressable>
       }
     >
       <Segmented options={BASE_CURRENCIES} value={base} onChange={setBase} />
       <Field
-        label={`Amount in ${base}`}
+        label={t('Amount in {currency}', { currency: base })}
         value={amount}
         onChangeText={setAmount}
         keyboardType="decimal-pad"
@@ -86,7 +85,9 @@ export function CurrencyRatesScreen() {
         />
       ) : (
         <View style={s.list}>
-          {rates[0]?.date && <Text style={s.date}>Rates date: {rates[0].date.split('-').reverse().join('/')}</Text>}
+          {rates[0]?.date && (
+            <Text style={s.date}>{t('Rates date: {date}', { date: rates[0].date.split('-').reverse().join('/') })}</Text>
+          )}
           {rates.map((r) => (
             <View key={r.quote} style={s.card}>
               <View style={s.flex}>

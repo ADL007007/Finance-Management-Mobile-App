@@ -11,13 +11,11 @@ const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'bio', '0', 'del'] as
 interface Props {
   value: string;
   onChange: (v: string) => void;
-  /** Вызывается, когда введены все цифры */
   onComplete?: (v: string) => void;
   onBiometric?: () => void;
   disabled?: boolean;
 }
 
-/** Цифровая клавиатура для PIN-кода (своя, чтобы не открывалась системная) */
 export function PinPad({ value, onChange, onComplete, onBiometric, disabled }: Props) {
   const s = useStyles(makeStyles);
   const c = useTheme();

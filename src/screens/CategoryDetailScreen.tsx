@@ -13,8 +13,8 @@ import { formatMoney } from '../utils/format';
 import { currentRange } from '../utils/period';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
-/** Операции одной категории: /category-detail?id=3 */
 export function CategoryDetailScreen() {
   const s = useStyles(makeStyles);
   const { db, notifyDataChanged } = useApp();
@@ -57,7 +57,7 @@ export function CategoryDetailScreen() {
       notifyDataChanged();
       router.back();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not delete');
+      setError(e instanceof Error ? t(e.message) : t('Could not delete'));
     }
   };
 
@@ -66,11 +66,11 @@ export function CategoryDetailScreen() {
       <CategoryIcon name={category.icon} color={category.color} size={64} rounded={22} />
       <View style={s.stats}>
         <View style={s.stat}>
-          <Text style={s.statLabel}>This month</Text>
+          <Text style={s.statLabel}>{t('This month')}</Text>
           <Text style={s.statValue}>{formatMoney(data.month, user.currency)}</Text>
         </View>
         <View style={s.stat}>
-          <Text style={s.statLabel}>All time</Text>
+          <Text style={s.statLabel}>{t('All time')}</Text>
           <Text style={s.statValue}>{formatMoney(data.total, user.currency)}</Text>
         </View>
       </View>
@@ -79,10 +79,10 @@ export function CategoryDetailScreen() {
 
   return (
     <Screen
-      title={category?.name ?? 'Category'}
+      title={category ? t(category.name) : t('Category')}
       header={header}
       right={
-        <Pressable onPress={() => setConfirm(true)} hitSlop={10} accessibilityLabel="Delete category">
+        <Pressable onPress={() => setConfirm(true)} hitSlop={10} accessibilityLabel={t('Delete category')}>
           <Ionicons name="trash-outline" size={22} color={s.trash.color} />
         </Pressable>
       }

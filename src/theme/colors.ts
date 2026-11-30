@@ -1,17 +1,14 @@
-// Единая палитра приложения. Все экраны берут цвета отсюда через useTheme(),
-// поэтому тёмная тема работает везде одинаково.
-
 export interface Palette {
-  primary: string; // фирменный зелёный
-  header: string; // фон верхней части экранов
-  sheet: string; // фон "листа" с контентом
-  pill: string; // фон полей ввода, табов, навигации
-  card: string; // карточки
-  text: string; // основной текст
-  textOnHeader: string; // текст поверх header
-  muted: string; // второстепенный текст
-  blue: string; // акцент для расходов
-  blueIcon: string; // фон иконок операций
+  primary: string;
+  header: string;
+  sheet: string;
+  pill: string;
+  card: string;
+  text: string;
+  textOnHeader: string;
+  muted: string;
+  blue: string;
+  blueIcon: string;
   white: string;
   danger: string;
   divider: string;
@@ -52,7 +49,6 @@ export const darkPalette: Palette = {
   overlay: 'rgba(0, 0, 0, 0.65)',
 };
 
-// Цвета, которые можно выбрать для категорий и целей.
 export const CATEGORY_COLORS = [
   '#6DB6FF',
   '#3299FF',

@@ -1,16 +1,14 @@
-// Курсы валют: основной источник — Frankfurter (данные ЕЦБ и др.),
-// для тенге и как запасной вариант — open.er-api.com. Оба API бесплатные и без ключа.
+import { t } from '../i18n';
 
 const TIMEOUT_MS = 10_000;
 
-/** fetch с таймаутом, чтобы экран не "висел" при плохом интернете */
 async function fetchWithTimeout(url: string): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     return await fetch(url, { signal: controller.signal });
   } catch {
-    throw new Error('No internet connection or the server is not responding');
+    throw new Error(t('No internet connection or the server is not responding'));
   } finally {
     clearTimeout(timer);
   }
@@ -44,7 +42,7 @@ async function fetchRatesFromErApi(
   const normalizedBase = base.toUpperCase();
   const res = await fetchWithTimeout(`https://open.er-api.com/v6/latest/${normalizedBase}`);
   if (!res.ok) {
-    throw new Error(`Could not load exchange rates (${res.status})`);
+    throw new Error(t('Could not load exchange rates ({status})', { status: res.status }));
   }
 
   const json: ErApiResponse = await res.json();
@@ -107,7 +105,6 @@ export async function fetchExchangeRates(
       const data: RateItem[] = await frankfurterRes.json();
       list = data.filter((item) => item.quote !== item.base);
     } else if (frankfurterQuotes.length > 0) {
-      // Если Frankfurter не поддержал выбранную базу (например, KZT) или вернул ошибку — берём из er-api
       list = await fetchRatesFromErApi(normalizedBase, frankfurterQuotes);
     }
   }

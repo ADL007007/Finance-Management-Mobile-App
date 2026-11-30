@@ -15,8 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useStyles } from '../theme/useStyles';
 import { useTheme } from '../context/AppContext';
 import type { Palette } from '../theme/colors';
-
-/* ----------------------------- Кнопки ----------------------------- */
+import { t } from '../i18n';
 
 interface ButtonProps {
   title: string;
@@ -47,55 +46,51 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       {loading ? (
         <ActivityIndicator color="#093030" />
       ) : (
-        <Text style={[s.buttonText, variant === 'danger' && s.buttonTextDanger]}>{title}</Text>
+        <Text style={[s.buttonText, variant === 'danger' && s.buttonTextDanger]}>{t(title)}</Text>
       )}
     </Pressable>
   );
 }
 
-/* ----------------------------- Поле ввода ----------------------------- */
-
 interface FieldProps extends TextInputProps {
   label: string;
   error?: string | null;
-  /** Поле пароля с кнопкой "показать" */
   password?: boolean;
   right?: React.ReactNode;
 }
 
-export function Field({ label, error, password, right, style, ...input }: FieldProps) {
+export function Field({ label, error, password, right, style, placeholder, ...input }: FieldProps) {
   const s = useStyles(makeStyles);
   const c = useTheme();
   const [hidden, setHidden] = useState(true);
   return (
     <View style={s.field}>
-      <Text style={s.label}>{label}</Text>
+      <Text style={s.label}>{t(label)}</Text>
       <View style={[s.inputWrap, !!error && s.inputError]}>
         <TextInput
           placeholderTextColor={c.muted}
           style={[s.input, style]}
           secureTextEntry={password && hidden}
           autoCapitalize={password ? 'none' : input.autoCapitalize}
-          accessibilityLabel={label}
+          accessibilityLabel={t(label)}
+          placeholder={placeholder !== undefined ? t(placeholder) : undefined}
           {...input}
         />
         {password && (
           <Pressable
             onPress={() => setHidden((h) => !h)}
             hitSlop={8}
-            accessibilityLabel={hidden ? 'Show password' : 'Hide password'}
+            accessibilityLabel={t(hidden ? 'Show password' : 'Hide password')}
           >
             <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={20} color={c.text} />
           </Pressable>
         )}
         {right}
       </View>
-      {!!error && <Text style={s.errorText}>{error}</Text>}
+      {!!error && <Text style={s.errorText}>{t(error)}</Text>}
     </View>
   );
 }
-
-/* ----------------------------- Сегменты / табы ----------------------------- */
 
 export function Segmented<T extends string>({
   options,
@@ -121,7 +116,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ selected: active }}
             style={[s.segment, active && s.segmentActive]}
           >
-            <Text style={[s.segmentText, active && s.segmentTextActive]}>{labels?.[o] ?? o}</Text>
+            <Text style={[s.segmentText, active && s.segmentTextActive]}>{t(labels?.[o] ?? o)}</Text>
           </Pressable>
         );
       })}
@@ -129,14 +124,12 @@ export function Segmented<T extends string>({
   );
 }
 
-/* ----------------------------- Прогресс ----------------------------- */
-
 export function ProgressBar({
   value,
   leftLabel,
   rightLabel,
 }: {
-  value: number; // 0..1, может быть больше 1 при перерасходе
+  value: number;
   leftLabel?: string;
   rightLabel?: string;
 }) {
@@ -152,8 +145,6 @@ export function ProgressBar({
     </View>
   );
 }
-
-/* ----------------------------- Пустое состояние ----------------------------- */
 
 export function EmptyState({
   icon = 'document-text-outline',
@@ -173,14 +164,12 @@ export function EmptyState({
       <View style={s.emptyIcon}>
         <Ionicons name={icon} size={34} color={c.primary} />
       </View>
-      <Text style={s.emptyTitle}>{title}</Text>
-      {text && <Text style={s.emptyText}>{text}</Text>}
+      <Text style={s.emptyTitle}>{t(title)}</Text>
+      {text && <Text style={s.emptyText}>{t(text)}</Text>}
       {action}
     </View>
   );
 }
-
-/* ----------------------------- Модальное окно ----------------------------- */
 
 export function Sheet({
   visible,
@@ -198,11 +187,10 @@ export function Sheet({
   const s = useStyles(makeStyles);
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel="Close">
-        {/* Pressable внутри останавливает закрытие при нажатии на саму карточку */}
+      <Pressable style={s.backdrop} onPress={onClose} accessibilityLabel={t('Close')}>
         <Pressable style={s.modalCard} onPress={() => {}}>
-          <Text style={s.modalTitle}>{title}</Text>
-          {subtitle && <Text style={s.modalSubtitle}>{subtitle}</Text>}
+          <Text style={s.modalTitle}>{t(title)}</Text>
+          {subtitle && <Text style={s.modalSubtitle}>{t(subtitle)}</Text>}
           {children}
         </Pressable>
       </Pressable>
@@ -237,13 +225,11 @@ export function ConfirmModal({
   );
 }
 
-/* ----------------------------- Мелочи ----------------------------- */
-
 export function SectionHeader({ title, right }: { title: string; right?: React.ReactNode }) {
   const s = useStyles(makeStyles);
   return (
     <View style={s.sectionHeader}>
-      <Text style={s.sectionTitle}>{title}</Text>
+      <Text style={s.sectionTitle}>{t(title)}</Text>
       {right}
     </View>
   );
@@ -254,7 +240,7 @@ export function ErrorText({ children }: { children?: string | null }) {
   if (!children) return null;
   return (
     <Text style={s.formError} accessibilityRole="alert">
-      {children}
+      {t(children)}
     </Text>
   );
 }
@@ -316,7 +302,6 @@ const makeStyles = (c: Palette) =>
     fillOver: { backgroundColor: '#FFB4B4' },
     trackText: { position: 'absolute', fontSize: 12, fontWeight: '700' },
     trackLeft: { left: 12, color: '#093030' },
-    // Своя тёмная подложка, чтобы подпись читалась, даже когда шкала почти заполнена
     trackRight: {
       right: 3,
       color: '#F1FFF3',

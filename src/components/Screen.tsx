@@ -18,34 +18,22 @@ import { BottomNavigation, type BottomNavTab } from './BottomNavigation';
 import { useApp } from '../context/AppContext';
 import { useStyles } from '../theme/useStyles';
 import type { Palette } from '../theme/colors';
+import { t } from '../i18n';
 
 interface ScreenProps {
-  /** Заголовок по центру шапки */
   title?: string;
-  /** Показывать кнопку "назад" (по умолчанию да) */
   back?: boolean;
-  /** Свой обработчик "назад" */
   onBack?: () => void;
-  /** Колокольчик уведомлений справа */
   bell?: boolean;
-  /** Своя кнопка справа вместо колокольчика */
   right?: React.ReactNode;
-  /** Дополнительный контент в зелёной шапке (баланс и т.п.) */
   header?: React.ReactNode;
-  /** Вкладка нижней навигации; null — без навигации */
   tab?: BottomNavTab | null;
-  /** Прокручивать содержимое листа (по умолчанию да) */
   scroll?: boolean;
-  /** Закреплённый низ листа (например, кнопка "Сохранить") */
   footer?: React.ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
   children?: React.ReactNode;
 }
 
-/**
- * Общий каркас экрана в стиле FinWise: зелёная шапка, светлый лист со скруглением
- * и нижняя навигация. Раньше эта разметка копировалась в каждый экран.
- */
 export function Screen({
   title,
   back = true,
@@ -92,14 +80,14 @@ export function Screen({
                   onPress={handleBack}
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel="Back"
+                  accessibilityLabel={t('Back')}
                 >
                   <Ionicons name="arrow-back" size={24} color={colors.textOnHeader} />
                 </Pressable>
               )}
             </View>
             <Text style={s.title} numberOfLines={1}>
-              {title}
+              {title !== undefined ? t(title) : undefined}
             </Text>
             <View style={[s.side, s.sideRight]}>
               {right ??
@@ -108,7 +96,7 @@ export function Screen({
                     onPress={() => router.push('/notifications')}
                     style={s.bell}
                     accessibilityRole="button"
-                    accessibilityLabel="Notifications"
+                    accessibilityLabel={t('Notifications')}
                   >
                     <Ionicons name="notifications-outline" size={18} color="#093030" />
                   </Pressable>

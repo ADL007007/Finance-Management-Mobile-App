@@ -9,9 +9,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { t } from '../i18n';
+import { LanguageSwitch } from '../components/LanguageSwitch';
+import { useApp } from '../context/AppContext';
 
 export const LaunchBScreen: React.FC = () => {
   const router = useRouter();
+  useApp();
 
   const handleLoginPress = () => {
     router.push('/login');
@@ -28,13 +32,15 @@ export const LaunchBScreen: React.FC = () => {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
-      
+      <View style={styles.langRow}>
+        <LanguageSwitch />
+      </View>
       <View style={styles.content}>
         <View style={styles.logoSection}>
           <MaterialCommunityIcons name="finance" size={82} color="#00D09E" />
           <Text style={styles.title}>FinWise</Text>
           <Text style={styles.subtitle}>
-            Track income and expenses, plan a budget and save for your goals.
+            {t('Track income and expenses, plan a budget and save for your goals.')}
           </Text>
         </View>
 
@@ -44,7 +50,7 @@ export const LaunchBScreen: React.FC = () => {
             activeOpacity={0.85}
             onPress={handleLoginPress}
           >
-            <Text style={styles.primaryButtonText}>Log In</Text>
+            <Text style={styles.primaryButtonText}>{t('Log In')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -52,7 +58,7 @@ export const LaunchBScreen: React.FC = () => {
             activeOpacity={0.85}
             onPress={handleSignUpPress}
           >
-            <Text style={styles.secondaryButtonText}>Sign Up</Text>
+            <Text style={styles.secondaryButtonText}>{t('Sign Up')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -60,7 +66,7 @@ export const LaunchBScreen: React.FC = () => {
             activeOpacity={0.7}
             onPress={handleForgotPasswordPress}
           >
-            <Text style={styles.forgotText}>Forgot Password?</Text>
+            <Text style={styles.forgotText}>{t('Forgot Password?')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -69,6 +75,7 @@ export const LaunchBScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  langRow: { alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 8 },
   container: {
     flex: 1,
     backgroundColor: '#F1FFF3',
