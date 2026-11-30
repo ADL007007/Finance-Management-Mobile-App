@@ -1,6 +1,1 @@
-import React from 'react';
-import { LaunchAScreen } from '../screens/LaunchAScreen';
-
-export default function IndexRoute() {
-  return <LaunchAScreen />;
-}
+export { LaunchAScreen as default } from '../screens/LaunchAScreen';

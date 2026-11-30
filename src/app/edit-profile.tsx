@@ -1,6 +1,1 @@
-import React from 'react';
-import { EditMyProfileScreen } from '../screens/EditMyProfileScreen';
-
-export default function EditProfileRoute() {
-  return <EditMyProfileScreen />;
-}
+export { EditMyProfileScreen as default } from '../screens/EditMyProfileScreen';

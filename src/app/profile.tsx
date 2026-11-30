@@ -1,6 +1,1 @@
-import React from 'react';
-import { ProfileScreen } from '../screens/ProfileScreen';
-
-export default function ProfileRoute() {
-  return <ProfileScreen />;
-}
+export { ProfileScreen as default } from '../screens/ProfileScreen';

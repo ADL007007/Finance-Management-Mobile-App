@@ -9,11 +9,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { markOnboardingSeen } from '../services/onboarding';
 
 export const OnboardingBScreen: React.FC = () => {
   const router = useRouter();
 
   const handleNextPress = () => {
+    markOnboardingSeen();
     router.replace('/welcome');
   };
 
@@ -24,7 +26,7 @@ export const OnboardingBScreen: React.FC = () => {
       {/* Верхний зеленый блок с вопросом */}
       <View style={styles.topSection}>
         <Text style={styles.headerTitle}>
-          ¿Are You Ready To{'\n'}Take Control Of{'\n'}Your Finaces?
+          Are You Ready To{'\n'}Take Control Of{'\n'}Your Finances?
         </Text>
       </View>
 

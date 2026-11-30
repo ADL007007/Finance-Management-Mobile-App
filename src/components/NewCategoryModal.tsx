@@ -1,147 +1,120 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, ErrorText, Field, Segmented, Sheet } from './ui';
+import { CATEGORY_ICONS, CategoryIcon } from './Icon';
+import { CATEGORY_COLORS, type Palette } from '../theme/colors';
+import { useStyles } from '../theme/useStyles';
+import type { TxType } from '../db/types';
 
-interface NewCategoryModalProps {
-  visible: boolean;
-  onClose: () => void;
-  onSave: (categoryName: string) => void;
+export interface NewCategoryData {
+  name: string;
+  type: TxType;
+  icon: string;
+  color: string;
 }
 
-export function NewCategoryModal({
-  visible,
-  onClose,
-  onSave,
-}: NewCategoryModalProps) {
+interface Props {
+  visible: boolean;
+  title?: string;
+  /** Фиксированный тип (например, для целей накопления выбор типа не нужен) */
+  fixedType?: TxType;
+  initialType?: TxType;
+  initialIcon?: string;
+  extra?: React.ReactNode;
+  onClose: () => void;
+  /** Возвращает текст ошибки или null при успехе */
+  onSave: (data: NewCategoryData) => Promise<string | null>;
+}
+
+export function NewCategoryModal({ visible, title = 'New Category', fixedType, initialType = 'expense', initialIcon = CATEGORY_ICONS[0], extra, onClose, onSave }: Props) {
+  const s = useStyles(makeStyles);
   const [name, setName] = useState('');
+  const [type, setType] = useState<TxType>(fixedType ?? initialType);
+  const [icon, setIcon] = useState<string>(initialIcon);
+  const [color, setColor] = useState(CATEGORY_COLORS[0]);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (visible) {
       setName('');
+      setType(fixedType ?? initialType);
+      setIcon(initialIcon);
+      setColor(CATEGORY_COLORS[0]);
+      setError(null);
     }
-  }, [visible]);
+  }, [visible, fixedType, initialType, initialIcon]);
 
-  const handleSave = () => {
-    const trimmed = name.trim();
-    if (!trimmed) {
-      onClose();
-      return;
-    }
-    onSave(trimmed);
-    setName('');
+  const save = async () => {
+    if (name.trim().length < 2) return setError('Name is too short');
+    setSaving(true);
+    const err = await onSave({ name: name.trim(), type, icon, color });
+    setSaving(false);
+    if (err) setError(err);
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={onClose}
-    >
-      <View style={styles.backdrop}>
-        <View style={styles.card}>
-          <Text style={styles.title}>New Category</Text>
-
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder="Write..."
-            placeholderTextColor="#68C5A8"
-            style={styles.input}
-            autoFocus
-            returnKeyType="done"
-            onSubmitEditing={handleSave}
-          />
-
-          <Pressable
-            onPress={handleSave}
-            style={({ pressed }) => [
-              styles.saveButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.saveButtonText}>Save</Text>
-          </Pressable>
-
-          <Pressable
-            onPress={onClose}
-            style={({ pressed }) => [
-              styles.cancelButton,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={styles.cancelButtonText}>Cancel</Text>
-          </Pressable>
-        </View>
+    <Sheet visible={visible} onClose={onClose} title={title}>
+      <View style={s.preview}>
+        <CategoryIcon name={icon} color={color} size={56} rounded={20} />
       </View>
-    </Modal>
+      <Field label="Name" value={name} onChangeText={setName} placeholder="Write..." maxLength={30} />
+      {extra}
+      {!fixedType && (
+        <Segmented
+          options={['expense', 'income'] as const}
+          labels={{ expense: 'Expense', income: 'Income' }}
+          value={type}
+          onChange={setType}
+        />
+      )}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.row}>
+        {CATEGORY_ICONS.map((i) => (
+          <Pressable
+            key={i}
+            onPress={() => setIcon(i)}
+            style={[s.iconBtn, i === icon && s.selected]}
+            accessibilityLabel={i}
+          >
+            <Ionicons name={i} size={20} color={s.iconColor.color} />
+          </Pressable>
+        ))}
+      </ScrollView>
+      <View style={s.colors}>
+        {CATEGORY_COLORS.map((c) => (
+          <Pressable
+            key={c}
+            onPress={() => setColor(c)}
+            style={[s.colorDot, { backgroundColor: c }, c === color && s.colorSelected]}
+            accessibilityLabel={`Color ${c}`}
+          />
+        ))}
+      </View>
+      <ErrorText>{error}</ErrorText>
+      <Button title="Save" onPress={save} loading={saving} />
+      <Button title="Cancel" variant="secondary" onPress={onClose} />
+    </Sheet>
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(14, 62, 62, 0.58)',
-    justifyContent: 'center',
-    paddingHorizontal: 28,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 28,
-    paddingVertical: 24,
-    paddingHorizontal: 22,
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#093030',
-    marginBottom: 16,
-  },
-  input: {
-    width: '100%',
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: '#DFF5EC',
-    paddingHorizontal: 16,
-    fontSize: 14,
-    color: '#093030',
-    marginBottom: 14,
-  },
-  saveButton: {
-    width: '72%',
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#00D09E',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  saveButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#093030',
-  },
-  cancelButton: {
-    width: '72%',
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#DFF5EC',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#093030',
-  },
-  pressed: {
-    opacity: 0.88,
-  },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    preview: { alignItems: 'center' },
+    row: { gap: 8, paddingVertical: 2 },
+    iconBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 14,
+      backgroundColor: c.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 2,
+      borderColor: 'transparent',
+    },
+    selected: { borderColor: c.primary },
+    iconColor: { color: c.text },
+    colors: { flexDirection: 'row', justifyContent: 'space-between' },
+    colorDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 3, borderColor: 'transparent' },
+    colorSelected: { borderColor: c.text },
+  });

@@ -1,706 +1,217 @@
-import React, { useMemo, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { Screen } from '../components/Screen';
+import { BalanceHeader, TransactionList } from '../components/finance';
+import { EmptyState, Segmented } from '../components/ui';
+import { safeIcon } from '../components/Icon';
+import { useUser, useTheme } from '../context/AppContext';
+import { useDbQuery } from '../hooks/useDbQuery';
+import { getCategoriesWithTotals, getSavingsGoals, getTotals, getTransactions } from '../db/finance';
+import { formatMoney, greeting } from '../utils/format';
+import { currentRange, periodLabel, type Period } from '../utils/period';
+import { useStyles } from '../theme/useStyles';
+import type { Palette } from '../theme/colors';
 
-const PRIMARY_GREEN = '#00D09E';
-const DARK_TEXT = '#093030';
-const SOFT_MINT_BG = '#F1FFF3';
-const INPUT_PILL_BG = '#DFF7E2';
-const BLUE_ACCENT = '#3299FF';
-const BLUE_ICON_BG = '#6DB6FF';
-const MUTED_TEXT = '#4B6B63';
-const WHITE = '#FFFFFF';
-
-type PeriodKey = 'Daily' | 'Weekly' | 'Monthly';
-
-interface TransactionItem {
-  id: string;
-  title: string;
-  dateLabel: string;
-  category: string;
-  amount: number;
-  icon: 'cash' | 'cart' | 'home';
-}
-
-const TRANSACTIONS_BY_PERIOD: Record<PeriodKey, TransactionItem[]> = {
-  Daily: [
-    {
-      id: 'd1',
-      title: 'Coffee & Snacks',
-      dateLabel: '10:15 - Today',
-      category: 'Food',
-      amount: -14.5,
-      icon: 'cart',
-    },
-    {
-      id: 'd2',
-      title: 'Freelance Bonus',
-      dateLabel: '09:00 - Today',
-      category: 'Income',
-      amount: 250,
-      icon: 'cash',
-    },
-    {
-      id: 'd3',
-      title: 'Utility Top-up',
-      dateLabel: '08:30 - Today',
-      category: 'Home',
-      amount: -45,
-      icon: 'home',
-    },
-  ],
-  Weekly: [
-    {
-      id: 'w1',
-      title: 'Weekly Allowance',
-      dateLabel: '14:00 - April 28',
-      category: 'Budget',
-      amount: 1200,
-      icon: 'cash',
-    },
-    {
-      id: 'w2',
-      title: 'Supermarket',
-      dateLabel: '18:20 - April 26',
-      category: 'Pantry',
-      amount: -186.4,
-      icon: 'cart',
-    },
-    {
-      id: 'w3',
-      title: 'Internet & Bills',
-      dateLabel: '11:10 - April 24',
-      category: 'Home',
-      amount: -92,
-      icon: 'home',
-    },
-  ],
-  Monthly: [
-    {
-      id: 'm1',
-      title: 'Salary',
-      dateLabel: '18:27 - April 30',
-      category: 'Monthly',
-      amount: 4000,
-      icon: 'cash',
-    },
-    {
-      id: 'm2',
-      title: 'Groceries',
-      dateLabel: '17:00 - April 24',
-      category: 'Pantry',
-      amount: -100,
-      icon: 'cart',
-    },
-    {
-      id: 'm3',
-      title: 'Rent',
-      dateLabel: '8:30 - April 15',
-      category: 'Rent',
-      amount: -674.4,
-      icon: 'home',
-    },
-  ],
-};
-
-function formatCurrency(value: number): string {
-  const absFormatted = Math.abs(value).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return value < 0 ? `-$${absFormatted}` : `$${absFormatted}`;
-}
+const HOME_PERIODS = ['Daily', 'Weekly', 'Monthly'] as const;
 
 export function HomeScreen() {
-  const [selectedPeriod, setSelectedPeriod] = useState<PeriodKey>('Monthly');
+  const s = useStyles(makeStyles);
+  const c = useTheme();
+  const user = useUser();
+  const [period, setPeriod] = useState<Period>('Monthly');
 
-  const items = useMemo(
-    () => TRANSACTIONS_BY_PERIOD[selectedPeriod],
-    [selectedPeriod]
+  const { data: txs, loading } = useDbQuery(
+    (db, uid) => getTransactions(db, uid, { range: currentRange(period), limit: 15 }),
+    [period],
+    []
   );
 
-  const renderTxIcon = (type: TransactionItem['icon']) => {
-    switch (type) {
-      case 'cash':
-        return <MaterialCommunityIcons name="cash-multiple" size={24} color={WHITE} />;
-      case 'cart':
-        return <Ionicons name="cart-outline" size={22} color={WHITE} />;
-      case 'home':
-        return <Ionicons name="home-outline" size={22} color={WHITE} />;
-    }
-  };
+  // Карточка: прогресс целей, доход за неделю и главная статья расходов недели
+  const { data: summary } = useDbQuery(
+    async (db, uid) => {
+      const week = currentRange('Weekly');
+      const [goals, weekTotals, cats] = await Promise.all([
+        getSavingsGoals(db, uid),
+        getTotals(db, uid, week),
+        getCategoriesWithTotals(db, uid, 'expense', week),
+      ]);
+      const target = goals.reduce((sum, g) => sum + g.targetAmount, 0);
+      const saved = goals.reduce((sum, g) => sum + Math.min(g.saved, g.targetAmount), 0);
+      return {
+        goalsProgress: target > 0 ? saved / target : 0,
+        hasGoals: goals.length > 0,
+        weekIncome: weekTotals.income,
+        topCategory: cats[0] && cats[0].total > 0 ? cats[0] : null,
+      };
+    },
+    [],
+    { goalsProgress: 0, hasGoals: false, weekIncome: 0, topCategory: null as null | { name: string; icon: string; total: number } }
+  );
+
+  const header = (
+    <View style={s.headerWrap}>
+      <View style={s.greetingRow}>
+        <View style={s.flex}>
+          <Text style={s.greetingTitle} numberOfLines={1}>
+            Hi, {user.name.split(' ')[0]}
+          </Text>
+          <Text style={s.greetingSub}>{greeting()}</Text>
+        </View>
+        <Pressable
+          onPress={() => router.push('/currency')}
+          style={s.headerBtn}
+          accessibilityLabel="Exchange rates"
+        >
+          <Ionicons name="swap-vertical-outline" size={18} color="#093030" />
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/notifications')}
+          style={s.headerBtn}
+          accessibilityLabel="Notifications"
+        >
+          <Ionicons name="notifications-outline" size={18} color="#093030" />
+        </Pressable>
+      </View>
+      <BalanceHeader />
+    </View>
+  );
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="dark" />
-
-      {/* Top Green Header & Summary */}
-      <View style={styles.topSection}>
-        <SafeAreaView edges={['top']} style={styles.topSafe}>
-          <View style={styles.greetingRow}>
-            <View>
-              <Text style={styles.greetingTitle}>Hi, Welcome Back</Text>
-              <Text style={styles.greetingSubtitle}>Good Morning</Text>
-            </View>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => router.push('/notifications')}
-              style={styles.bellButton}
-            >
-              <Ionicons name="notifications-outline" size={20} color={DARK_TEXT} />
-            </TouchableOpacity>
+    <Screen back={false} bell={false} header={header} tab="home">
+      <View style={s.summaryCard}>
+        <Pressable style={s.savings} onPress={() => router.push('/savings')} accessibilityLabel="Savings goals">
+          <View style={s.ring}>
+            <Ionicons name="car-sport-outline" size={26} color="#093030" />
           </View>
-
-          {/* Balance & Expense Row */}
-          <View style={styles.statsRow}>
-            <View style={styles.statCol}>
-              <View style={styles.statLabelRow}>
-                <View style={styles.smallIconBox}>
-                  <Ionicons name="wallet-outline" size={13} color={DARK_TEXT} />
-                </View>
-                <Text style={styles.statLabel}>Total Balance</Text>
-              </View>
-              <Text style={styles.balanceValue}>$7,783.00</Text>
-            </View>
-
-            <View style={styles.verticalDivider} />
-
-            <View style={styles.statCol}>
-              <View style={styles.statLabelRow}>
-                <View style={styles.smallIconBox}>
-                  <Ionicons name="card-outline" size={13} color={DARK_TEXT} />
-                </View>
-                <Text style={styles.statLabel}>Total Expense</Text>
-              </View>
-              <Text style={styles.expenseValue}>-$1,187.40</Text>
-            </View>
-          </View>
-
-          {/* Progress Bar */}
-          <View style={styles.progressBlock}>
-            <View style={styles.progressTrack}>
-              <View style={styles.progressLabelLeft}>
-                <Text style={styles.progressPercentText}>30%</Text>
-              </View>
-              <View style={styles.progressFill} />
-              <View style={styles.progressLabelRight}>
-                <Text style={styles.progressTargetText}>$20,000.00</Text>
-              </View>
-            </View>
-
-            <View style={styles.progressCaptionRow}>
-              <Ionicons name="checkbox-outline" size={15} color={DARK_TEXT} />
-              <Text style={styles.progressCaptionText}>
-                30% Of Your Expenses, Looks Good.
+          <Text style={s.savingsText}>
+            {summary.hasGoals ? `${Math.round(summary.goalsProgress * 100)}% saved` : 'Savings'}
+          </Text>
+          <Text style={s.savingsText}>On Goals</Text>
+        </Pressable>
+        <View style={s.cardDivider} />
+        <View style={s.metrics}>
+          <Pressable
+            style={s.metric}
+            onPress={() => router.push({ pathname: '/transactions', params: { type: 'income' } })}
+          >
+            <Ionicons name="wallet-outline" size={24} color="#093030" />
+            <View style={s.flex}>
+              <Text style={s.metricTitle}>Income This Week</Text>
+              <Text style={s.metricValue} numberOfLines={1}>
+                {formatMoney(summary.weekIncome, user.currency)}
               </Text>
             </View>
-          </View>
-        </SafeAreaView>
-      </View>
-
-      {/* Rounded Mint Sheet */}
-      <View style={styles.sheetContainer}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Savings & Income/Expense Card */}
-          <View style={styles.summaryCard}>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => router.push('/savings')}
-              style={styles.savingsBlock}
-            >
-              <View style={styles.savingsRing}>
-                <View style={styles.savingsInner}>
-                  <Ionicons name="car-sport-outline" size={28} color={DARK_TEXT} />
-                </View>
-              </View>
-              <Text style={styles.savingsLabel}>Savings</Text>
-              <Text style={styles.savingsLabel}>On Goals</Text>
-            </TouchableOpacity>
-
-            <View style={styles.cardVerticalDivider} />
-
-            <View style={styles.rightMetricsCol}>
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => router.push('/transactions')}
-                style={styles.metricItem}
-              >
-                <Ionicons name="wallet-outline" size={22} color={DARK_TEXT} />
-                <View>
-                  <Text style={styles.metricTitle}>Revenue Last Week</Text>
-                  <Text style={styles.metricPositive}>$4,000.00</Text>
-                </View>
-              </TouchableOpacity>
-
-              <View style={styles.metricHorizontalDivider} />
-
-              <TouchableOpacity
-                activeOpacity={0.8}
-                onPress={() => router.push('/transactions')}
-                style={styles.metricItem}
-              >
-                <Ionicons name="restaurant-outline" size={22} color={DARK_TEXT} />
-                <View>
-                  <Text style={styles.metricTitle}>Food Last Week</Text>
-                  <Text style={styles.metricNegative}>-$100.00</Text>
-                </View>
-              </TouchableOpacity>
+          </Pressable>
+          <View style={s.hDivider} />
+          <Pressable style={s.metric} onPress={() => router.push('/analysis')}>
+            <Ionicons
+              name={summary.topCategory ? safeIcon(summary.topCategory.icon) : 'restaurant-outline'}
+              size={24}
+              color="#093030"
+            />
+            <View style={s.flex}>
+              <Text style={s.metricTitle} numberOfLines={1}>
+                {summary.topCategory ? `${summary.topCategory.name} This Week` : 'Top Expense This Week'}
+              </Text>
+              <Text style={[s.metricValue, s.metricExpense]} numberOfLines={1}>
+                {formatMoney(-(summary.topCategory?.total ?? 0), user.currency)}
+              </Text>
             </View>
-          </View>
-
-          {/* Period Tabs */}
-          <View style={styles.tabsRow}>
-            {(['Daily', 'Weekly', 'Monthly'] as PeriodKey[]).map((period) => {
-              const active = selectedPeriod === period;
-              return (
-                <TouchableOpacity
-                  key={period}
-                  activeOpacity={0.8}
-                  onPress={() => setSelectedPeriod(period)}
-                  style={[styles.tabPill, active && styles.tabPillActive]}
-                >
-                  <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                    {period}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {/* Transactions List */}
-          <View style={styles.txList}>
-            {items.map((item) => {
-              const isPositive = item.amount >= 0;
-              return (
-                <TouchableOpacity
-                  key={item.id}
-                  activeOpacity={0.75}
-                  onPress={() => router.push('/transactions')}
-                  style={styles.txRow}
-                >
-                  <View style={styles.txLeft}>
-                    <View style={styles.txIconCircle}>{renderTxIcon(item.icon)}</View>
-                    <View style={styles.txTextCol}>
-                      <Text style={styles.txTitle}>{item.title}</Text>
-                      <Text style={styles.txDate}>{item.dateLabel}</Text>
-                    </View>
-                  </View>
-
-                  <View style={styles.txMiddle}>
-                    <View style={styles.txVerticalSep} />
-                    <Text style={styles.txCategory}>{item.category}</Text>
-                    <View style={styles.txVerticalSep} />
-                  </View>
-
-                  <Text
-                    style={[
-                      styles.txAmount,
-                      isPositive ? styles.txAmountPositive : styles.txAmountNegative,
-                    ]}
-                  >
-                    {formatCurrency(item.amount)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </ScrollView>
+          </Pressable>
+        </View>
       </View>
 
-      {/* Bottom Navigation Bar */}
-      <SafeAreaView edges={['bottom']} style={styles.bottomNavWrapper}>
-        <View style={styles.bottomNav}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => {}}
-            style={styles.navActiveCircle}
-          >
-            <Ionicons name="home-outline" size={22} color={DARK_TEXT} />
-          </TouchableOpacity>
+      <View style={s.actions}>
+        <Pressable
+          style={[s.action, { backgroundColor: c.primary }]}
+          onPress={() => router.push({ pathname: '/add-transaction', params: { type: 'income' } })}
+        >
+          <Ionicons name="add-circle-outline" size={20} color="#093030" />
+          <Text style={s.actionText}>Add Income</Text>
+        </Pressable>
+        <Pressable
+          style={[s.action, { backgroundColor: c.blue }]}
+          onPress={() => router.push({ pathname: '/add-transaction', params: { type: 'expense' } })}
+        >
+          <Ionicons name="remove-circle-outline" size={20} color="#FFFFFF" />
+          <Text style={[s.actionText, { color: '#FFFFFF' }]}>Add Expense</Text>
+        </Pressable>
+      </View>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.replace('/analysis')}
-            style={styles.navItem}
-          >
-            <Ionicons name="stats-chart-outline" size={22} color={DARK_TEXT} />
-          </TouchableOpacity>
+      <Segmented options={HOME_PERIODS} value={period as (typeof HOME_PERIODS)[number]} onChange={setPeriod} />
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.replace('/transactions')}
-            style={styles.navItem}
-          >
-            <Ionicons name="swap-horizontal-outline" size={22} color={DARK_TEXT} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.replace('/categories')}
-            style={styles.navItem}
-          >
-            <Ionicons name="layers-outline" size={22} color={DARK_TEXT} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.replace('/profile')}
-            style={styles.navItem}
-          >
-            <Ionicons name="person-outline" size={22} color={DARK_TEXT} />
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    </View>
+      {!loading && txs.length === 0 ? (
+        <EmptyState
+          icon="receipt-outline"
+          title={`No transactions ${periodLabel(period)}`}
+          text="Add your first income or expense, and the balance will update automatically."
+        />
+      ) : (
+        <TransactionList items={txs} grouped={false} />
+      )}
+      {txs.length > 0 && (
+        <Pressable onPress={() => router.push('/transactions')}>
+          <Text style={s.seeAll}>See all transactions</Text>
+        </Pressable>
+      )}
+    </Screen>
   );
 }
 
-export default HomeScreen;
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: PRIMARY_GREEN,
-  },
-  topSection: {
-    backgroundColor: PRIMARY_GREEN,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  topSafe: {
-    paddingTop: 8,
-  },
-  greetingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 18,
-  },
-  greetingTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: DARK_TEXT,
-  },
-  greetingSubtitle: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: DARK_TEXT,
-    marginTop: 2,
-  },
-  bellButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: SOFT_MINT_BG,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  statCol: {
-    flex: 1,
-  },
-  statLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  smallIconBox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    backgroundColor: SOFT_MINT_BG,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statLabel: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: DARK_TEXT,
-  },
-  balanceValue: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: SOFT_MINT_BG,
-  },
-  expenseValue: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: BLUE_ACCENT,
-  },
-  verticalDivider: {
-    width: 1,
-    height: 38,
-    backgroundColor: 'rgba(9, 48, 48, 0.25)',
-    marginHorizontal: 14,
-  },
-  progressBlock: {
-    gap: 8,
-  },
-  progressTrack: {
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: DARK_TEXT,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  progressFill: {
-    width: '30%',
-    height: '100%',
-    backgroundColor: SOFT_MINT_BG,
-    borderRadius: 12,
-  },
-  progressLabelLeft: {
-    position: 'absolute',
-    left: 12,
-    zIndex: 2,
-  },
-  progressPercentText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: DARK_TEXT,
-  },
-  progressLabelRight: {
-    position: 'absolute',
-    right: 12,
-    zIndex: 2,
-  },
-  progressTargetText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: SOFT_MINT_BG,
-  },
-  progressCaptionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  progressCaptionText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: DARK_TEXT,
-  },
-  sheetContainer: {
-    flex: 1,
-    backgroundColor: SOFT_MINT_BG,
-    borderTopLeftRadius: 48,
-    borderTopRightRadius: 48,
-    overflow: 'hidden',
-  },
-  scrollContent: {
-    paddingHorizontal: 22,
-    paddingTop: 22,
-    paddingBottom: 24,
-    gap: 18,
-  },
-  summaryCard: {
-    backgroundColor: PRIMARY_GREEN,
-    borderRadius: 24,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  savingsBlock: {
-    width: 96,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  savingsRing: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 3,
-    borderColor: BLUE_ACCENT,
-    backgroundColor: INPUT_PILL_BG,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  savingsInner: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  savingsLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: DARK_TEXT,
-    lineHeight: 15,
-    textAlign: 'center',
-  },
-  cardVerticalDivider: {
-    width: 1.5,
-    height: 92,
-    backgroundColor: SOFT_MINT_BG,
-    marginHorizontal: 12,
-  },
-  rightMetricsCol: {
-    flex: 1,
-    gap: 10,
-  },
-  metricItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  metricTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: DARK_TEXT,
-  },
-  metricPositive: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: SOFT_MINT_BG,
-    marginTop: 2,
-  },
-  metricNegative: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: BLUE_ACCENT,
-    marginTop: 2,
-  },
-  metricHorizontalDivider: {
-    height: 1.5,
-    backgroundColor: SOFT_MINT_BG,
-  },
-  tabsRow: {
-    backgroundColor: INPUT_PILL_BG,
-    borderRadius: 22,
-    padding: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tabPill: {
-    flex: 1,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabPillActive: {
-    backgroundColor: PRIMARY_GREEN,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: DARK_TEXT,
-  },
-  tabTextActive: {
-    fontWeight: '700',
-    color: DARK_TEXT,
-  },
-  txList: {
-    gap: 14,
-  },
-  txRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 4,
-  },
-  txLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1.3,
-  },
-  txIconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
-    backgroundColor: BLUE_ICON_BG,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  txTextCol: {
-    flexShrink: 1,
-  },
-  txTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: DARK_TEXT,
-  },
-  txDate: {
-    fontSize: 11,
-    color: MUTED_TEXT,
-    marginTop: 2,
-  },
-  txMiddle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginHorizontal: 6,
-  },
-  txVerticalSep: {
-    width: 1,
-    height: 24,
-    backgroundColor: '#A6D8C5',
-  },
-  txCategory: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: MUTED_TEXT,
-    minWidth: 46,
-    textAlign: 'center',
-  },
-  txAmount: {
-    fontSize: 14,
-    fontWeight: '700',
-    textAlign: 'right',
-    minWidth: 74,
-  },
-  txAmountPositive: {
-    color: DARK_TEXT,
-  },
-  txAmountNegative: {
-    color: BLUE_ACCENT,
-  },
-  bottomNavWrapper: {
-    backgroundColor: INPUT_PILL_BG,
-  },
-  bottomNav: {
-    height: 62,
-    backgroundColor: INPUT_PILL_BG,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  navItem: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navActiveCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 16,
-    backgroundColor: PRIMARY_GREEN,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    headerWrap: { gap: 18, paddingTop: 8 },
+    greetingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    greetingTitle: { fontSize: 20, fontWeight: '700', color: c.textOnHeader },
+    greetingSub: { fontSize: 13, color: c.textOnHeader, marginTop: 2 },
+    headerBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: '#DFF7E2',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    summaryCard: {
+      backgroundColor: c.primary,
+      borderRadius: 28,
+      padding: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    savings: { width: 92, alignItems: 'center' },
+    ring: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      borderWidth: 3,
+      borderColor: '#0068FF',
+      backgroundColor: '#DFF7E2',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 6,
+    },
+    savingsText: { fontSize: 12, fontWeight: '600', color: '#093030', textAlign: 'center' },
+    cardDivider: { width: 1.5, height: 92, backgroundColor: '#F1FFF3', marginHorizontal: 12 },
+    metrics: { flex: 1, gap: 10 },
+    metric: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    metricTitle: { fontSize: 12, fontWeight: '600', color: '#093030' },
+    metricValue: { fontSize: 15, fontWeight: '800', color: '#093030', marginTop: 2 },
+    metricExpense: { color: '#0068FF' },
+    hDivider: { height: 1.5, backgroundColor: '#F1FFF3' },
+    actions: { flexDirection: 'row', gap: 12 },
+    action: {
+      flex: 1,
+      height: 46,
+      borderRadius: 23,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    actionText: { fontSize: 15, fontWeight: '700', color: '#093030' },
+    seeAll: { textAlign: 'center', fontSize: 14, fontWeight: '700', color: c.blue },
+  });

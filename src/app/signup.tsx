@@ -1,5 +1,1 @@
-import SignupScreen from '../screens/SignupScreen';
-
-export default function Page() {
-  return <SignupScreen />;
-}
+export { SignupScreen as default } from '../screens/SignupScreen';

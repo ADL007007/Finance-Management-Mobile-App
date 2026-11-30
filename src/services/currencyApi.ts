@@ -1,3 +1,21 @@
+// Курсы валют: основной источник — Frankfurter (данные ЕЦБ и др.),
+// для тенге и как запасной вариант — open.er-api.com. Оба API бесплатные и без ключа.
+
+const TIMEOUT_MS = 10_000;
+
+/** fetch с таймаутом, чтобы экран не "висел" при плохом интернете */
+async function fetchWithTimeout(url: string): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } catch {
+    throw new Error('No internet connection or the server is not responding');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface RateItem {
   date: string;
   base: string;
@@ -24,9 +42,9 @@ async function fetchRatesFromErApi(
   quotes: string[]
 ): Promise<RateItem[]> {
   const normalizedBase = base.toUpperCase();
-  const res = await fetch(`https://open.er-api.com/v6/latest/${normalizedBase}`);
+  const res = await fetchWithTimeout(`https://open.er-api.com/v6/latest/${normalizedBase}`);
   if (!res.ok) {
-    throw new Error(`Не удалось загрузить курсы валют (${res.status})`);
+    throw new Error(`Could not load exchange rates (${res.status})`);
   }
 
   const json: ErApiResponse = await res.json();
@@ -77,7 +95,7 @@ export async function fetchExchangeRates(
 
   const [frankfurterRes, kztItem] = await Promise.all([
     frankfurterQuotes.length > 0
-      ? fetch(`https://api.frankfurter.dev/v2/rates?${params.toString()}`)
+      ? fetchWithTimeout(`https://api.frankfurter.dev/v2/rates?${params.toString()}`)
       : Promise.resolve(null),
     includeKzt ? fetchKztRate(normalizedBase) : Promise.resolve(null),
   ]);
@@ -89,7 +107,7 @@ export async function fetchExchangeRates(
       const data: RateItem[] = await frankfurterRes.json();
       list = data.filter((item) => item.quote !== item.base);
     } else if (frankfurterQuotes.length > 0) {
-      // Если frankfurter не поддержал выбранную базу (например, KZT) или вернул ошибку — берём из er-api
+      // Если Frankfurter не поддержал выбранную базу (например, KZT) или вернул ошибку — берём из er-api
       list = await fetchRatesFromErApi(normalizedBase, frankfurterQuotes);
     }
   }

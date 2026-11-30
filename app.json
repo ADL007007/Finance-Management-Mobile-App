@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "FinanceManagementMobileApp",
+    "name": "FinWise",
     "slug": "FinanceManagementMobileApp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -23,7 +23,22 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
-    ]
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow FinWise to use Face ID to unlock the app."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow FinWise to use your photos for the profile picture.",
+          "cameraPermission": false
+        }
+      ]
+    ],
+    "scheme": "finwise"
   }
 }

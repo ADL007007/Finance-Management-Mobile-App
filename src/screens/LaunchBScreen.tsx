@@ -34,7 +34,7 @@ export const LaunchBScreen: React.FC = () => {
           <MaterialCommunityIcons name="finance" size={82} color="#00D09E" />
           <Text style={styles.title}>FinWise</Text>
           <Text style={styles.subtitle}>
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod.
+            Track income and expenses, plan a budget and save for your goals.
           </Text>
         </View>
 

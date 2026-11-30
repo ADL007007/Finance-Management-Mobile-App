@@ -1,6 +1,1 @@
-import React from 'react';
-import HomeScreen from '../screens/HomeScreen';
-
-export default function HomeRoute() {
-  return <HomeScreen />;
-}
+export { HomeScreen as default } from '../screens/HomeScreen';

@@ -12,7 +12,7 @@ import { router } from 'expo-router';
 const PRIMARY_GREEN = '#00D09E';
 const DARK_TEXT = '#093030';
 const SOFT_MINT = '#F1FFF3';
-const NEXT_ROUTE = '/home';
+const NEXT_ROUTE = '/login';
 
 export function PasswordChangedScreen() {
   useEffect(() => {

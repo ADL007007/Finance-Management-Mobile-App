@@ -1,6 +1,1 @@
-import React from 'react';
-import { SearchScreen } from '../screens/SearchScreen';
-
-export default function SearchRoute() {
-  return <SearchScreen />;
-}
+export { SearchScreen as default } from '../screens/SearchScreen';

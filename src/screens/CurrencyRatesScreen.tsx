@@ -1,281 +1,138 @@
-import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { fetchExchangeRates, RateItem } from '../services/currencyApi';
-import { useProfile } from '../context/ProfileContext';
+import { Screen } from '../components/Screen';
+import { Button, EmptyState, Field, Segmented } from '../components/ui';
+import { useTheme, useUser } from '../context/AppContext';
+import { fetchExchangeRates, type RateItem } from '../services/currencyApi';
+import { parseAmount } from '../utils/format';
+import { useStyles } from '../theme/useStyles';
+import type { Palette } from '../theme/colors';
 
-const BASE_CURRENCIES = ['USD', 'EUR', 'GBP', 'KZT'];
-const TARGET_QUOTES = ['KZT', 'USD', 'EUR', 'GBP', 'CHF', 'JPY', 'CAD'];
+const BASE_CURRENCIES = ['KZT', 'USD', 'EUR', 'RUB'] as const;
+const TARGET_QUOTES = ['KZT', 'USD', 'EUR', 'RUB', 'GBP', 'CNY', 'TRY', 'JPY'];
 
+const format = (n: number) => {
+  const digits = n >= 100 ? 2 : n >= 1 ? 3 : 5;
+  const [i, f] = n.toFixed(digits).split('.');
+  return `${i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')}.${f}`;
+};
+
+/** Курсы валют и конвертер */
 export function CurrencyRatesScreen() {
-  const { darkTheme } = useProfile();
-
-  const [baseCurrency, setBaseCurrency] = useState('USD');
+  const s = useStyles(makeStyles);
+  const c = useTheme();
+  const user = useUser();
+  // По умолчанию показываем курс доллара, а если валюта пользователя не тенге — её
+  const [base, setBase] = useState<(typeof BASE_CURRENCIES)[number]>(
+    user.currency === 'KZT' ? 'USD' : user.currency
+  );
+  const [amount, setAmount] = useState('1');
   const [rates, setRates] = useState<RateItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadRates = async (base: string) => {
+  const load = useCallback(async (b: string, isActive: () => boolean = () => true) => {
     setLoading(true);
     setError(null);
     try {
-      const quotes = TARGET_QUOTES.filter((code) => code !== base);
-      const list = await fetchExchangeRates(base, quotes);
-      setRates(list);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка загрузки');
+      const list = await fetchExchangeRates(b, TARGET_QUOTES.filter((q) => q !== b));
+      if (isActive()) setRates(list);
+    } catch (e) {
+      if (isActive()) setError(e instanceof Error ? e.message : 'Loading error');
     } finally {
-      setLoading(false);
+      if (isActive()) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     let active = true;
-
-    (async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const quotes = TARGET_QUOTES.filter((code) => code !== baseCurrency);
-        const list = await fetchExchangeRates(baseCurrency, quotes);
-        if (active) setRates(list);
-      } catch (err) {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Ошибка загрузки');
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-
+    load(base, () => active);
     return () => {
       active = false;
     };
-  }, [baseCurrency]);
+  }, [base, load]);
 
-  const sheetBg = darkTheme ? '#0E1C18' : '#F1FFF3';
-  const cardBg = darkTheme ? '#1A312A' : '#DFF7E2';
-  const textColor = darkTheme ? '#ECFFF9' : '#093030';
-  const subTextColor = darkTheme ? '#8FA8A0' : '#5C736D';
+  const value = parseAmount(amount || '0');
+  const multiplier = Number.isNaN(value) ? 0 : value;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.headerSection}>
-        <View style={styles.headerRow}>
-          <Pressable
-            onPress={() => router.back()}
-            style={styles.iconButton}
-            accessibilityLabel="Back"
-          >
-            <Ionicons name="arrow-back" size={22} color="#093030" />
-          </Pressable>
+    <Screen
+      title="Exchange Rates"
+      right={
+        <Pressable onPress={() => load(base)} style={s.refresh} accessibilityLabel="Refresh rates">
+          <Ionicons name="refresh" size={18} color="#093030" />
+        </Pressable>
+      }
+    >
+      <Segmented options={BASE_CURRENCIES} value={base} onChange={setBase} />
+      <Field
+        label={`Amount in ${base}`}
+        value={amount}
+        onChangeText={setAmount}
+        keyboardType="decimal-pad"
+        placeholder="1"
+        error={Number.isNaN(value) && amount ? 'Enter a number' : null}
+      />
 
-          <Text style={styles.headerTitle}>Exchange Rates</Text>
-
-          <Pressable
-            onPress={() => loadRates(baseCurrency)}
-            style={styles.refreshButton}
-            accessibilityLabel="Refresh rates"
-          >
-            <Ionicons name="refresh" size={20} color="#093030" />
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={[styles.contentSheet, { backgroundColor: sheetBg }]}>
-        <View style={styles.switcherRow}>
-          {BASE_CURRENCIES.map((code) => {
-            const active = code === baseCurrency;
-            return (
-              <Pressable
-                key={code}
-                onPress={() => setBaseCurrency(code)}
-                style={[
-                  styles.baseChip,
-                  { backgroundColor: active ? '#00D09E' : cardBg },
-                ]}
-              >
-                <Text style={[styles.baseChipText, { color: '#093030' }]}>
-                  1 {code}
+      {loading ? (
+        <ActivityIndicator size="large" color={c.primary} style={s.loader} />
+      ) : error ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="Could not load rates"
+          text={error}
+          action={<Button title="Try again" onPress={() => load(base)} style={s.retry} />}
+        />
+      ) : (
+        <View style={s.list}>
+          {rates[0]?.date && <Text style={s.date}>Rates date: {rates[0].date.split('-').reverse().join('/')}</Text>}
+          {rates.map((r) => (
+            <View key={r.quote} style={s.card}>
+              <View style={s.flex}>
+                <Text style={s.pair}>
+                  {base} → {r.quote}
                 </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {loading && (
-          <View style={styles.centerBox}>
-            <ActivityIndicator size="large" color="#00D09E" />
-          </View>
-        )}
-
-        {!loading && error && (
-          <View style={styles.centerBox}>
-            <Text style={[styles.errorText, { color: textColor }]}>{error}</Text>
-            <Pressable
-              onPress={() => loadRates(baseCurrency)}
-              style={styles.retryBtn}
-            >
-              <Text style={styles.retryBtnText}>Повторить</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {!loading && !error && (
-          <ScrollView
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {rates[0]?.date && (
-              <Text style={[styles.dateNote, { color: subTextColor }]}>
-                Дата курсов: {rates[0].date}
-              </Text>
-            )}
-
-            {rates.map((item) => (
-              <View
-                key={`${item.base}-${item.quote}`}
-                style={[styles.rateCard, { backgroundColor: cardBg }]}
-              >
-                <View>
-                  <Text style={[styles.pairTitle, { color: textColor }]}>
-                    {item.base} → {item.quote}
-                  </Text>
-                  <Text style={[styles.pairSub, { color: subTextColor }]}>
-                    1 {item.base} в {item.quote}
-                  </Text>
-                </View>
-
-                <Text style={[styles.rateValue, { color: textColor }]}>
-                  {item.quote === 'KZT'
-                    ? item.rate.toFixed(2)
-                    : item.rate.toFixed(4)}
+                <Text style={s.sub}>
+                  1 {base} = {format(r.rate)} {r.quote}
                 </Text>
               </View>
-            ))}
-          </ScrollView>
-        )}
-      </View>
-    </SafeAreaView>
+              <Text style={s.value} numberOfLines={1} adjustsFontSizeToFit>
+                {format(r.rate * multiplier)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#00D09E',
-  },
-  headerSection: {
-    backgroundColor: '#00D09E',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 22,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  iconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#093030',
-  },
-  refreshButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F1FFF9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  contentSheet: {
-    flex: 1,
-    borderTopLeftRadius: 48,
-    borderTopRightRadius: 48,
-    paddingTop: 22,
-  },
-  switcherRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 10,
-    paddingHorizontal: 20,
-    marginBottom: 16,
-  },
-  baseChip: {
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 20,
-  },
-  baseChipText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  centerBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-    gap: 12,
-  },
-  errorText: {
-    fontSize: 14,
-    textAlign: 'center',
-  },
-  retryBtn: {
-    backgroundColor: '#00D09E',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  retryBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#093030',
-  },
-  listContent: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
-    gap: 12,
-  },
-  dateNote: {
-    fontSize: 12,
-    marginBottom: 4,
-  },
-  rateCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    borderRadius: 22,
-  },
-  pairTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  pairSub: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  rateValue: {
-    fontSize: 17,
-    fontWeight: '700',
-  },
-});
+const makeStyles = (c: Palette) =>
+  StyleSheet.create({
+    flex: { flex: 1 },
+    refresh: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: '#DFF7E2',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    loader: { marginTop: 40 },
+    retry: { marginTop: 8, alignSelf: 'center' },
+    list: { gap: 12 },
+    date: { fontSize: 12, color: c.muted, textAlign: 'center' },
+    card: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: c.pill,
+      borderRadius: 18,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      gap: 10,
+    },
+    pair: { fontSize: 15, fontWeight: '700', color: c.text },
+    sub: { fontSize: 12, color: c.muted, marginTop: 2 },
+    value: { fontSize: 17, fontWeight: '800', color: c.text, maxWidth: '50%' },
+  });

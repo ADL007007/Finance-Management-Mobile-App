@@ -1,6 +1,1 @@
-import React from 'react';
-import NotificationScreen from '../screens/NotificationScreen';
-
-export default function NotificationRoute() {
-  return <NotificationScreen />;
-}
+export { NotificationScreen as default } from '../screens/NotificationScreen';
